@@ -70,7 +70,8 @@ test('saúde: API responde e informa o banco em uso', async () => {
 test('catálogo público traz os modelos e os sete símbolos iniciais', async () => {
   const r = await call('GET', '/api/catalogo');
   assert.equal(r.status, 200);
-  assert.equal(r.data.modelos.length, 4);
+  assert.equal(r.data.modelos.length, 3);
+  assert.ok(!r.data.modelos.some((m) => m.id === 'jaqueta-creme-vermelho'), 'modelo oculto não aparece');
   assert.equal(r.data.simbolos.length, 7);
   assert.equal(r.data.votacaoAberta, true);
 });

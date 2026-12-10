@@ -1,59 +1,60 @@
 /* Catálogo inicial dos uniformes (modelos enviados pela turma). Usado só na primeira vez:
-   depois disso o catálogo vive no banco (Netlify Blobs) e é editado pelo painel. */
+   depois disso o catálogo vive no banco e é editado pelo painel. A jaqueta creme e vermelho
+   ficou fora da versão final enviada pela turma: segue oculta (ativo: false), sem ser apagada. */
 export const MODELOS_INICIAIS = [
   {
     "id": "jaqueta-branca-vinho",
     "categoria": "jaqueta",
     "codigo": "J1",
-    "nome": "Jaqueta branca e vinho",
+    "nome": "Jaqueta branca e vermelha",
     "ativo": true,
     "ordem": 1,
     "frente": {
-      "src": "media/uniformes/modelos/jaqueta-branca-vinho-frente.webp",
+      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-frente.webp",
       "w": 627,
       "h": 850
     },
     "costas": {
-      "src": "media/uniformes/modelos/jaqueta-branca-vinho-costas.webp",
+      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-costas.webp",
       "w": 627,
       "h": 850
     },
     "detalhes": [
       {
-        "src": "media/uniformes/modelos/jaqueta-branca-vinho-detalhe-1.webp",
-        "w": 353,
-        "h": 332,
+        "src": "media/uniformes/modelos/jaqueta-branca-vermelha-detalhe-1.webp",
+        "w": 345,
+        "h": 328,
         "legenda": "Símbolo do peito"
       },
       {
-        "src": "media/uniformes/modelos/jaqueta-branca-vinho-detalhe-2.webp",
-        "w": 389,
-        "h": 332,
+        "src": "media/uniformes/modelos/jaqueta-branca-vermelha-detalhe-2.webp",
+        "w": 380,
+        "h": 328,
         "legenda": "Capuz"
       },
       {
-        "src": "media/uniformes/modelos/jaqueta-branca-vinho-detalhe-3.webp",
-        "w": 416,
-        "h": 332,
+        "src": "media/uniformes/modelos/jaqueta-branca-vermelha-detalhe-3.webp",
+        "w": 405,
+        "h": 328,
         "legenda": "Nome bordado"
       }
     ],
     "preview": {
       "nome": {
-        "x": 0.246,
-        "y": 0.776,
-        "w": 0.45,
-        "h": 0.061,
-        "fundo": "#a19fa0",
-        "cor": "#44030b"
+        "x": 0.247,
+        "y": 0.782,
+        "w": 0.456,
+        "h": 0.06,
+        "fundo": "#a29fa2",
+        "cor": "#380206"
       },
       "simbolo": {
-        "x": 0.656,
-        "y": 0.281,
-        "w": 0.148,
-        "h": 0.107,
-        "fundo": "#c2bfc0",
-        "cor": "#49060b"
+        "x": 0.657,
+        "y": 0.278,
+        "w": 0.158,
+        "h": 0.118,
+        "fundo": "#b8b6ba",
+        "cor": "#390407"
       }
     }
   },
@@ -118,7 +119,7 @@ export const MODELOS_INICIAIS = [
     "categoria": "jaqueta",
     "codigo": "J3",
     "nome": "Jaqueta creme e vermelho",
-    "ativo": true,
+    "ativo": false,
     "ordem": 3,
     "frente": {
       "src": "media/uniformes/modelos/jaqueta-creme-vermelho-frente.webp",
@@ -177,51 +178,32 @@ export const MODELOS_INICIAIS = [
     "ativo": true,
     "ordem": 4,
     "frente": {
-      "src": "media/uniformes/modelos/camiseta-branca-vinho-frente.webp",
-      "w": 627,
-      "h": 802
+      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-frente.webp",
+      "w": 768,
+      "h": 1024
     },
     "costas": {
-      "src": "media/uniformes/modelos/camiseta-branca-vinho-costas.webp",
-      "w": 627,
-      "h": 802
+      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-costas.webp",
+      "w": 768,
+      "h": 1024
     },
-    "detalhes": [
-      {
-        "src": "media/uniformes/modelos/camiseta-branca-vinho-detalhe-1.webp",
-        "w": 364,
-        "h": 352,
-        "legenda": "Símbolo do peito"
-      },
-      {
-        "src": "media/uniformes/modelos/camiseta-branca-vinho-detalhe-2.webp",
-        "w": 391,
-        "h": 352,
-        "legenda": "Gola"
-      },
-      {
-        "src": "media/uniformes/modelos/camiseta-branca-vinho-detalhe-3.webp",
-        "w": 417,
-        "h": 352,
-        "legenda": "Nome estampado"
-      }
-    ],
+    "detalhes": [],
     "preview": {
       "nome": {
-        "x": 0.258,
-        "y": 0.748,
-        "w": 0.411,
-        "h": 0.062,
-        "fundo": "#beb0b0",
-        "cor": "#44080d"
+        "x": 0.276,
+        "y": 0.688,
+        "w": 0.413,
+        "h": 0.055,
+        "fundo": "#ccc8ce",
+        "cor": "#430308"
       },
       "simbolo": {
-        "x": 0.625,
-        "y": 0.198,
-        "w": 0.161,
-        "h": 0.132,
-        "fundo": "#b7b6bb",
-        "cor": "#530209"
+        "x": 0.603,
+        "y": 0.194,
+        "w": 0.155,
+        "h": 0.118,
+        "fundo": "#d6d1d7",
+        "cor": "#3f0306"
       }
     }
   }
