@@ -85,6 +85,7 @@
 .a-pill.is-gostei { background: var(--gold); color: var(--night); }
 .a-pill.is-parcial { background: var(--cream-deep); color: var(--night); }
 .a-pill.is-nao { background: var(--wine-bright); color: var(--cream); }
+.a-pill.is-quero { background: transparent; box-shadow: inset 0 0 0 1px var(--gold); color: var(--gold-soft); }
 .a-pill.is-ok { background: rgba(143, 191, 127, 0.18); color: #bfe0b4; }
 .a-pill.is-wait { background: rgba(242, 232, 214, 0.08); color: var(--mute); }
 .a-mono { font: 600 0.9rem/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: 0.08em; }

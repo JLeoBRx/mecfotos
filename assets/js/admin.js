@@ -12,7 +12,7 @@
   const OPINIAO = { gostei: 'Gostei', parcial: 'Gostei parcialmente', nao: 'Não gostei' };
   const CATEGORIA = { jaqueta: 'Jaqueta', camiseta: 'Camiseta' };
 
-  const S = { dados: null, aba: 'geral', filtros: { modelo: '', opiniao: '', busca: '' }, comparar: [] };
+  const S = { dados: null, aba: 'geral', filtros: { modelo: '', opiniao: '', quero: '', busca: '' }, comparar: [] };
 
   function h(tag, props, ...filhos) {
     const n = doc.createElement(tag);
@@ -114,13 +114,14 @@
   function estatisticas() {
     const { catalogo, respostas } = S.dados;
     const mapa = new Map();
-    const novo = (m) => ({ m, gostei: 0, parcial: 0, nao: 0, total: 0, positivos: [], negativos: [], pers: [] });
+    const novo = (m) => ({ m, gostei: 0, parcial: 0, nao: 0, total: 0, quero: 0, positivos: [], negativos: [], pers: [] });
     catalogo.modelos.forEach((m) => mapa.set(m.id, novo(m)));
     respostas.forEach((r) => r.avaliacoes.forEach((a) => {
       if (!mapa.has(a.modeloId)) mapa.set(a.modeloId, novo({ id: a.modeloId, nome: `${a.modelo} (removido)`, codigo: a.codigo, categoria: a.categoria }));
       const e = mapa.get(a.modeloId);
       e[a.opiniao] += 1;
       e.total += 1;
+      if (a.quero) e.quero += 1;
       if (a.gostou) e.positivos.push({ aluno: r.aluno, texto: a.gostou });
       if (a.naoGostou) e.negativos.push({ aluno: r.aluno, texto: a.naoGostou });
       if (a.personalizacao) e.pers.push({ aluno: r.aluno, ...a.personalizacao });
@@ -175,11 +176,23 @@
       })));
   }
 
+  /** Quantos alunos marcaram "Quero este modelo" em cada modelo (cada aluno marca quantos quiser). */
+  function graficoQuero(est, participaram) {
+    if (!participaram) return h('p', { class: 'a-empty', text: 'Ainda não há respostas. Aqui aparece quantos alunos querem cada modelo.' });
+    const linhas = est.filter((e) => e.m.ativo !== false || e.quero).sort((a, b) => b.quero - a.quero);
+    return h('div', { class: 'a-chart', role: 'list' }, linhas.map((e) => h('div', { class: 'a-bar-row', role: 'listitem', 'aria-label': `${e.m.nome}: ${plural(e.quero, 'aluno quer', 'alunos querem')}` },
+      imgModelo(e.m),
+      h('p', { class: 'a-bar-row__name' }, e.m.nome, h('small', { text: `${e.m.codigo ? `${e.m.codigo} · ` : ''}${plural(e.quero, 'aluno quer', 'alunos querem')}` })),
+      h('div', { class: 'a-bar' }, e.quero ? h('span', { class: 'is-gostei', style: `width:${(e.quero / participaram) * 100}%` }, e.quero) : null),
+      h('p', { class: 'a-bar-row__pct' }, pct(e.quero / participaram), h('small', { text: 'de quem votou' })))));
+  }
+
   function geral() {
     const { alunos, respostas, ajustes } = S.dados;
     const est = estatisticas();
     const totalAval = est.reduce((s, e) => s + e.total, 0);
     const totalPers = est.reduce((s, e) => s + e.pers.length, 0);
+    const totalQuero = est.reduce((s, e) => s + e.quero, 0);
     const part = alunos.filter((a) => a.participou).length;
     const sw = h('input', { type: 'checkbox', checked: ajustes.votacaoAberta });
     sw.addEventListener('change', async () => {
@@ -196,11 +209,14 @@
         h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: alunos.length }), h('div', { class: 'a-kpi__l', text: 'Alunos cadastrados' })),
         h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: part }), h('div', { class: 'a-kpi__l', text: 'Participaram' }), h('div', { class: 'a-kpi__x', text: alunos.length ? pct(part / alunos.length) : '—' })),
         h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: totalAval }), h('div', { class: 'a-kpi__l', text: 'Avaliações' })),
+        h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: totalQuero }), h('div', { class: 'a-kpi__l', text: 'Marcações “Quero”' })),
         h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: totalPers }), h('div', { class: 'a-kpi__l', text: 'Personalizações' })),
         h('div', { class: 'a-kpi' }, h('div', { class: 'a-kpi__v', text: respostas.length ? new Date(respostas[respostas.length - 1].enviadoEm).toLocaleDateString('pt-BR') : '—' }), h('div', { class: 'a-kpi__l', text: 'Última resposta' }))),
       h('div', { class: 'a-section' },
         h('label', { class: 'a-switch' }, sw, h('i'), ajustes.votacaoAberta ? 'Votação aberta para os alunos' : 'Votação encerrada (alunos não podem enviar)')),
       h('div', { class: 'a-section' }, h('h3', { text: 'Aprovação e rejeição por modelo' }), graficoAprovacao(est)),
+      h('div', { class: 'a-section' }, h('h3', { text: 'Quantos alunos querem cada modelo' }),
+        h('p', { class: 'a-sub', text: 'Cada aluno marca “Quero este modelo” em quantos modelos quiser.' }), graficoQuero(est, part)),
       secaoCopia(),
     ];
   }
@@ -238,28 +254,36 @@
     const modelos = S.dados.catalogo.modelos;
     const busca = f.busca.trim().toLocaleLowerCase('pt-BR');
     const linhas = linhasAvaliacoes().filter(({ r, a }) => (!f.modelo || a.modeloId === f.modelo) && (!f.opiniao || a.opiniao === f.opiniao)
+      && (!f.quero || (f.quero === 'sim') === Boolean(a.quero))
       && (!busca || `${r.aluno} ${a.gostou} ${a.naoGostou}`.toLocaleLowerCase('pt-BR').includes(busca)));
     const selModelo = h('select', { 'aria-label': 'Filtrar por modelo', onchange: (e) => { f.modelo = e.target.value; render(); } },
       h('option', { value: '', text: 'Todos os modelos' }), modelos.map((m) => h('option', { value: m.id, selected: f.modelo === m.id, text: `${m.codigo ? `${m.codigo} · ` : ''}${m.nome}` })));
     const selOp = h('select', { 'aria-label': 'Filtrar por opinião', onchange: (e) => { f.opiniao = e.target.value; render(); } },
       h('option', { value: '', text: 'Todas as opiniões' }), Object.entries(OPINIAO).map(([k, v]) => h('option', { value: k, selected: f.opiniao === k, text: v })));
+    const selQuero = h('select', { 'aria-label': 'Filtrar por “Quero este modelo”', onchange: (e) => { f.quero = e.target.value; render(); } },
+      [['', 'Quer ou não'], ['sim', 'Quer o modelo'], ['nao', 'Não marcou “Quero”']].map(([v, t]) => h('option', { value: v, selected: f.quero === v, text: t })));
     const campo = h('input', { type: 'search', placeholder: 'Buscar aluno ou comentário', value: f.busca, 'aria-label': 'Buscar' });
     let t = 0;
     campo.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.busca = campo.value; render(); $('.a-filters input').focus(); }, 250); });
     return [
       h('h2', { class: 'a-h2', text: 'Avaliações' }),
       h('p', { class: 'a-sub', text: 'Cada linha é a opinião de um aluno sobre um modelo.' }),
-      h('div', { class: 'a-filters' }, selModelo, selOp, campo, h('span', { class: 'a-count', text: plural(linhas.length, 'avaliação', 'avaliações') })),
+      h('div', { class: 'a-filters' }, selModelo, selOp, selQuero, campo, h('span', { class: 'a-count', text: plural(linhas.length, 'avaliação', 'avaliações') })),
       linhas.length ? h('div', { class: 'a-table-wrap' }, h('table', { class: 'a-table' },
-        h('thead', null, h('tr', null, ['Aluno', 'Modelo', 'Opinião', 'O que gostou', 'O que não gostou', 'Enviado em'].map((c) => h('th', { scope: 'col', text: c })))),
+        h('thead', null, h('tr', null, ['Aluno', 'Modelo', 'Opinião', 'Quer?', 'O que gostou', 'O que não gostou', 'Enviado em'].map((c) => h('th', { scope: 'col', text: c })))),
         h('tbody', null, linhas.map(({ r, a }) => h('tr', null,
           h('td', { text: r.aluno }),
           h('td', { text: `${a.codigo ? `${a.codigo} · ` : ''}${a.modelo}` }),
           h('td', null, h('span', { class: `a-pill is-${a.opiniao}`, text: OPINIAO[a.opiniao] })),
+          celulaQuero(a),
           h('td', { class: a.gostou ? '' : 'is-muted', text: a.gostou || '—' }),
           h('td', { class: a.naoGostou ? '' : 'is-muted', text: a.naoGostou || '—' }),
           h('td', { class: 'is-muted', text: dataHora(r.enviadoEm) })))))) : h('p', { class: 'a-empty', text: 'Nenhuma avaliação com esses filtros.' }),
     ];
+  }
+
+  function celulaQuero(a) {
+    return a.quero ? h('td', null, h('span', { class: 'a-pill is-quero', text: 'Quero' })) : h('td', { class: 'is-muted', text: '—' });
   }
 
   /* ---------------------------------------------------------- comentários */
@@ -304,6 +328,7 @@
           h('dt', { text: 'Gostei' }), h('dd', { text: e.gostei }),
           h('dt', { text: 'Gostei parcialmente' }), h('dd', { text: e.parcial }),
           h('dt', { text: 'Não gostei' }), h('dd', { text: e.nao }),
+          h('dt', { text: 'Querem o modelo' }), h('dd', { text: e.quero }),
           h('dt', { text: 'Rejeição' }), h('dd', { text: e.total ? pct(e.rejeicao) : '—' }),
           h('dt', { text: 'Personalizações' }), h('dd', { text: e.pers.length })),
         e.positivos[0] ? h('p', null, h('b', { text: '+ ' }), e.positivos[0].texto) : null,
@@ -334,14 +359,15 @@
         nomes.size ? h('div', { class: 'a-names' }, [...nomes].sort((a, b) => a[0].localeCompare(b[0], 'pt-BR')).map(([n, q]) => h('span', null, n, q > 1 ? h('small', { text: `×${q}` }) : null))) : h('p', { class: 'a-empty', text: 'Nenhum nome escolhido ainda.' })),
       h('div', { class: 'a-section' }, h('h3', { text: 'Todas as personalizações' }),
         linhas.length ? h('div', { class: 'a-table-wrap' }, h('table', { class: 'a-table' },
-          h('thead', null, h('tr', null, ['Aluno', 'Modelo', 'Nome no uniforme', 'Símbolo', 'Observações', 'Opinião'].map((c) => h('th', { scope: 'col', text: c })))),
+          h('thead', null, h('tr', null, ['Aluno', 'Modelo', 'Nome no uniforme', 'Símbolo', 'Observações', 'Opinião', 'Quer?'].map((c) => h('th', { scope: 'col', text: c })))),
           h('tbody', null, linhas.map(({ r, a }) => h('tr', null,
             h('td', { text: r.aluno }),
             h('td', { text: `${a.codigo ? `${a.codigo} · ` : ''}${a.modelo}` }),
             h('td', { class: a.personalizacao.nome ? 'a-mono' : 'is-muted', text: a.personalizacao.nome ? a.personalizacao.nome.toLocaleUpperCase('pt-BR') : '—' }),
             h('td', { class: a.personalizacao.simbolo ? '' : 'is-muted', text: a.personalizacao.simbolo || '—' }),
             h('td', { class: a.personalizacao.observacoes ? '' : 'is-muted', text: a.personalizacao.observacoes || '—' }),
-            h('td', null, h('span', { class: `a-pill is-${a.opiniao}`, text: OPINIAO[a.opiniao] }))))))) : h('p', { class: 'a-empty', text: 'Nenhuma personalização ainda.' })),
+            h('td', null, h('span', { class: `a-pill is-${a.opiniao}`, text: OPINIAO[a.opiniao] })),
+            celulaQuero(a)))))) : h('p', { class: 'a-empty', text: 'Nenhuma personalização ainda.' })),
     ];
   }
 
@@ -595,21 +621,21 @@
   });
 
   function tabelaAvaliacoes() {
-    return [['Aluno', 'Modelo', 'Código do modelo', 'Categoria', 'Opinião', 'O que gostou', 'O que não gostou', 'Nome no uniforme', 'Símbolo', 'Observações', 'Enviado em'],
-      ...linhasAvaliacoes().map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', CATEGORIA[a.categoria] || a.categoria, OPINIAO[a.opiniao], a.gostou, a.naoGostou,
+    return [['Aluno', 'Modelo', 'Código do modelo', 'Categoria', 'Opinião', 'Quer o modelo', 'O que gostou', 'O que não gostou', 'Nome no uniforme', 'Símbolo', 'Observações', 'Enviado em'],
+      ...linhasAvaliacoes().map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', CATEGORIA[a.categoria] || a.categoria, OPINIAO[a.opiniao], a.quero ? 'Sim' : 'Não', a.gostou, a.naoGostou,
         a.personalizacao ? a.personalizacao.nome : '', a.personalizacao ? a.personalizacao.simbolo : '', a.personalizacao ? a.personalizacao.observacoes : '', dataHora(r.enviadoEm)])];
   }
   function tabelaPersonalizacoes() {
-    return [['Aluno', 'Modelo', 'Código do modelo', 'Nome no uniforme', 'Símbolo', 'Observações', 'Opinião'],
-      ...linhasAvaliacoes().filter(({ a }) => a.personalizacao).map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', a.personalizacao.nome, a.personalizacao.simbolo, a.personalizacao.observacoes, OPINIAO[a.opiniao]])];
+    return [['Aluno', 'Modelo', 'Código do modelo', 'Nome no uniforme', 'Símbolo', 'Observações', 'Opinião', 'Quer o modelo'],
+      ...linhasAvaliacoes().filter(({ a }) => a.personalizacao).map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', a.personalizacao.nome, a.personalizacao.simbolo, a.personalizacao.observacoes, OPINIAO[a.opiniao], a.quero ? 'Sim' : 'Não'])];
   }
   function tabelaTurma() {
     return [['Aluno', 'Código', 'Situação', 'Enviado em'],
       ...S.dados.alunos.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map((a) => [a.nome, `${a.codigo.slice(0, 4)}-${a.codigo.slice(4)}`, a.participou ? 'Participou' : 'Pendente', dataHora(a.enviadoEm)])];
   }
   function tabelaResumo() {
-    return [['Modelo', 'Código', 'Categoria', 'Gostei', 'Gostei parcialmente', 'Não gostei', 'Total', 'Índice de aprovação (%)', 'Rejeição (%)', 'Personalizações'],
-      ...estatisticas().map((e) => [e.m.nome, e.m.codigo || '', CATEGORIA[e.m.categoria] || '', e.gostei, e.parcial, e.nao, e.total, Math.round(e.aprovacao * 100), Math.round(e.rejeicao * 100), e.pers.length])];
+    return [['Modelo', 'Código', 'Categoria', 'Gostei', 'Gostei parcialmente', 'Não gostei', 'Total', 'Querem o modelo', 'Índice de aprovação (%)', 'Rejeição (%)', 'Personalizações'],
+      ...estatisticas().map((e) => [e.m.nome, e.m.codigo || '', CATEGORIA[e.m.categoria] || '', e.gostei, e.parcial, e.nao, e.total, e.quero, Math.round(e.aprovacao * 100), Math.round(e.rejeicao * 100), e.pers.length])];
   }
 
   function baixar(blob, nome) {

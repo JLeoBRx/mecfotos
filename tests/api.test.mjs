@@ -119,13 +119,14 @@ test('aluno entra com o código e envia avaliações com personalização', asyn
     body: {
       codigo: ana.codigo,
       avaliacoes: [
-        { modeloId: 'jaqueta-branca-vinho', opiniao: 'gostei', gostou: 'As cores', naoGostou: '', personalizacao: { nome: 'Ana', simboloId: 'ira', observacoes: 'Tamanho M' } },
-        { modeloId: 'camiseta-branca-vinho', opiniao: 'nao', gostou: '', naoGostou: 'Muito branca', personalizacao: { nome: 'Ignorado' } },
+        { modeloId: 'jaqueta-branca-vinho', opiniao: 'gostei', quero: true, gostou: 'As cores', naoGostou: '', personalizacao: { nome: 'Ana', simboloId: 'ira', observacoes: 'Tamanho M' } },
+        { modeloId: 'camiseta-branca-vinho', opiniao: 'nao', quero: 'sim', gostou: '', naoGostou: 'Muito branca', personalizacao: { nome: 'Ignorado' } },
       ],
     },
   });
   assert.equal(envio.status, 201);
   assert.equal(envio.data.total, 2);
+  assert.deepEqual(envio.data.resumo.map((a) => a.quero), [true, false], '"Quero este modelo" só vale com true');
 });
 
 test('impede respostas duplicadas do mesmo aluno', async () => {
@@ -134,6 +135,7 @@ test('impede respostas duplicadas do mesmo aluno', async () => {
   const p = await call('POST', '/api/participacao', { body: { codigo: alunos[0].codigo } });
   assert.equal(p.data.jaParticipou, true);
   assert.equal(p.data.resumo.length, 2);
+  assert.equal(p.data.resumo[0].quero, true);
 });
 
 test('valida opinião, nome do uniforme e símbolo', async () => {
@@ -151,6 +153,8 @@ test('respostas individuais só aparecem no painel (não há rota pública)', as
   const r = d.data.respostas.find((x) => x.alunoId === alunos[0].id);
   assert.equal(r.avaliacoes[0].personalizacao.simbolo, 'Ira');
   assert.equal(r.avaliacoes[1].personalizacao, null, 'personalização ignorada quando não gostou');
+  assert.equal(r.avaliacoes[0].quero, true);
+  assert.equal(r.avaliacoes[1].quero, false);
   assert.equal(d.data.alunos.find((a) => a.id === alunos[0].id).participou, true);
 });
 
@@ -259,11 +263,26 @@ test('cópia no Google Drive: manda planilha e dados completos, a cada resposta,
     // Resposta nova vai sozinha para o Drive; texto que viraria fórmula chega protegido.
     const antes = recebidos.length;
     const { criados } = (await call('POST', '/api/admin/alunos', { body: { nomes: ['Aluno da Cópia'] }, headers: adm })).data;
-    const r = await call('POST', '/api/respostas', { body: { codigo: criados[0].codigo, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei', gostou: '=HYPERLINK("http://x")' }] } });
+    const r = await call('POST', '/api/respostas', { body: { codigo: criados[0].codigo, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei', gostou: '=HYPERLINK("http://x")' }, { modeloId: 'jaqueta-branca-vinho', opiniao: 'parcial', quero: true }] } });
     assert.equal(r.status, 201);
     await esperar(() => recebidos.length > antes && recebidos.at(-1).copia.respostas.some((x) => x.aluno === 'Aluno da Cópia'));
-    const linha = recebidos.at(-1).abas['Avaliações'].find((l) => l[0] === 'Aluno da Cópia');
-    assert.equal(linha[5], `'=HYPERLINK("http://x")`);
+    const abas = recebidos.at(-1).abas;
+    const linha = abas['Avaliações'].find((l) => l[0] === 'Aluno da Cópia' && l[2] === 'J2');
+    assert.equal(abas['Avaliações'].find((l) => l[0] === 'Aluno da Cópia' && l[2] === 'J1')[5], 'Sim');
+    assert.equal(abas['Avaliações'][0][5], 'Quer o modelo');
+    assert.equal(linha[5], 'Não');
+    assert.equal(linha[6], `'=HYPERLINK("http://x")`);
+    const resumoJ1 = abas.Resumo.find((l) => l[1] === 'J1');
+    assert.equal(abas.Resumo[0][7], 'Querem o modelo');
+    assert.equal(resumoJ1[7], 1, 'conta quem marcou "Quero este modelo"');
+
+    // Espera a cópia automática terminar de registrar o resultado antes de testar a falha.
+    for (let i = 0; i < 100; i += 1) {
+      const st = (await call('GET', '/api/admin/copia-drive', { headers: adm })).data;
+      if (st.ultimaOk && st.ultimaOk.respostas === recebidos.at(-1).copia.respostas.length) break;
+      await new Promise((ok) => { setTimeout(ok, 30); });
+    }
+    await new Promise((ok) => { setTimeout(ok, 50); });
 
     // Google recusou: a falha fica registrada e a última cópia boa continua valendo.
     resposta = () => ({ ok: false, erro: 'Chave não confere.' });

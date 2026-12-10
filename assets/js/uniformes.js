@@ -147,9 +147,16 @@
     corpo.appendChild(el('span', 'u-card__name', m.nome));
     const a = estado.rascunho[m.id];
     if (a && a.opiniao) {
+      const selos = el('span', 'u-card__badges');
       const badge = el('span', 'u-card__badge');
       badge.append(icone(ICONE[a.opiniao]), doc.createTextNode(OPINIAO[a.opiniao]));
-      corpo.appendChild(badge);
+      selos.appendChild(badge);
+      if (a.quero) {
+        const quero = el('span', 'u-card__badge is-quero');
+        quero.append(icone('i-check'), doc.createTextNode('Quero'));
+        selos.appendChild(quero);
+      }
+      corpo.appendChild(selos);
     }
     b.append(media, corpo);
     return b;
@@ -571,6 +578,7 @@
     form.reset();
     const a = estado.rascunho[m.id] || {};
     if (a.opiniao) form.elements.opiniao.value = a.opiniao;
+    form.elements.quero.checked = Boolean(a.quero);
     form.elements.gostou.value = a.gostou || '';
     form.elements.naoGostou.value = a.naoGostou || '';
     const p = a.personalizacao || {};
@@ -600,6 +608,7 @@
     }
     estado.rascunho[m.id] = {
       opiniao,
+      quero: f.quero.checked,
       gostou: f.gostou.value.trim(),
       naoGostou: f.naoGostou.value.trim(),
       personalizacao: opiniao === 'nao' ? null : {
@@ -711,6 +720,7 @@
     const info = el('div');
     info.appendChild(el('p', 'u-review__name', m ? `${m.codigo ? `${m.codigo} · ` : ''}${m.nome}` : a.modelo));
     info.appendChild(el('span', `u-review__op${a.opiniao === 'nao' ? ' is-nao' : ''}`, OPINIAO[a.opiniao]));
+    if (a.quero) info.appendChild(el('span', 'u-review__op is-quero', 'Quero este modelo'));
     const linhas = [];
     if (a.gostou) linhas.push(['Gostou', a.gostou]);
     if (a.naoGostou) linhas.push(['Não gostou', a.naoGostou]);
@@ -750,7 +760,9 @@
     const lista = $('#review-list');
     lista.textContent = '';
     const itens = avaliacoesParaEnvio();
-    $('#review-who').textContent = `${estado.aluno.nome} · ${itens.length} ${itens.length === 1 ? 'modelo avaliado' : 'modelos avaliados'}. Você pode enviar sem avaliar todos.`;
+    const querQtd = itens.filter((a) => a.quero).length;
+    const quer = querQtd ? ` Você quer ${querQtd === 1 ? '1 modelo' : `${querQtd} modelos`}.` : '';
+    $('#review-who').textContent = `${estado.aluno.nome} · ${itens.length} ${itens.length === 1 ? 'modelo avaliado' : 'modelos avaliados'}.${quer} Você pode enviar sem avaliar todos.`;
     itens.forEach((a) => lista.appendChild(itemResumo(estado.catalogo.modelos.find((m) => m.id === a.modeloId), a, true)));
     $('#review-error').hidden = true;
     $('#enviar').disabled = itens.length === 0;

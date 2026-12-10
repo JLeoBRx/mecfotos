@@ -187,7 +187,7 @@ async function imagem(id) {
 
 function resumoDe(resposta) {
   return resposta.avaliacoes.map((a) => ({
-    modelo: a.modelo, opiniao: a.opiniao,
+    modelo: a.modelo, opiniao: a.opiniao, quero: Boolean(a.quero),
     personalizacao: a.personalizacao ? { nome: a.personalizacao.nome, simbolo: a.personalizacao.simbolo } : null,
   }));
 }
@@ -221,6 +221,8 @@ function validarAvaliacoes(lista, cat) {
     if (!OPINIOES.includes(a.opiniao)) falha(400, `Escolha uma opinião para "${m.nome}".`);
     const item = {
       modeloId: m.id, modelo: m.nome, codigo: m.codigo || '', categoria: m.categoria, opiniao: a.opiniao,
+      // "Quero este modelo": o aluno marca quantos modelos quiser.
+      quero: a.quero === true,
       gostou: texto(a.gostou, 600, '"O que você gostou?"'),
       naoGostou: texto(a.naoGostou, 600, '"O que você não gostou?"'),
       personalizacao: null,

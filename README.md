@@ -10,7 +10,7 @@ Dois sites separados, no mesmo repositório:
 | **Uniformes** | Render — <https://mec3-2027.onrender.com> | votação dos modelos de camisetas e jaquetas (`uniformes.html`) |
 | **Painel (adm)** | Render — <https://mec3-2027-adm.onrender.com> | painel privado da comissão, com login por usuário e senha (`admin.html`) |
 
-Na votação, cada aluno vê os modelos de frente e costas com zoom, avalia, personaliza (nome e símbolo) e envia uma única vez com o seu código individual. O painel tem estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
+Na votação, cada aluno vê os modelos de frente e costas com zoom, avalia, marca “Quero este modelo” em quantos modelos quiser, personaliza (nome e símbolo) e envia uma única vez com o seu código individual. O painel tem estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
 
 `node tools/dist.mjs galeria | uniformes | admin` monta em `dist/` só os arquivos de cada site. A galeria e a votação ligam uma para a outra pelo menu.
 
@@ -122,7 +122,7 @@ No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depo
 ## Votação dos uniformes
 
 1. No painel, aba **Turma**, cole a lista de nomes: cada aluno recebe um código individual (ex.: `K7MP-2QXA`). Entregue os códigos em particular.
-2. O aluno abre o site dos uniformes, vê os modelos sem precisar de código e, para votar, informa o código. Avaliar todos os modelos é opcional; a personalização só aparece em "Gostei" ou "Gostei parcialmente".
+2. O aluno abre o site dos uniformes, vê os modelos sem precisar de código e, para votar, informa o código. Avaliar todos os modelos é opcional; a personalização só aparece em "Gostei" ou "Gostei parcialmente". Em cada modelo, o aluno pode marcar "Quero este modelo" (quantos quiser); o painel mostra quantos alunos querem cada um.
 3. Antes de enviar há uma revisão. Cada código envia uma vez só; o rascunho fica salvo no aparelho até o envio.
 4. As respostas só podem ser lidas no painel, com sessão válida. Os alunos nunca veem respostas de outros.
 

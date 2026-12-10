@@ -22,24 +22,25 @@ const limpar = (abas) => Object.fromEntries(Object.entries(abas).map(([nome, lin
 export function montarAbas(d) {
   const linhas = d.respostas.flatMap((r) => r.avaliacoes.map((a) => ({ r, a })));
   const stats = new Map();
-  const novo = (m) => ({ m, gostei: 0, parcial: 0, nao: 0, total: 0, pers: 0 });
+  const novo = (m) => ({ m, gostei: 0, parcial: 0, nao: 0, total: 0, quero: 0, pers: 0 });
   d.catalogo.modelos.forEach((m) => stats.set(m.id, novo(m)));
   linhas.forEach(({ a }) => {
     if (!stats.has(a.modeloId)) stats.set(a.modeloId, novo({ nome: `${a.modelo} (removido)`, codigo: a.codigo, categoria: a.categoria, ativo: false }));
     const e = stats.get(a.modeloId);
     e[a.opiniao] += 1;
     e.total += 1;
+    if (a.quero) e.quero += 1;
     if (a.personalizacao) e.pers += 1;
   });
   const pct = (v, t) => (t ? Math.round((v / t) * 100) : 0);
   const resumo = [...stats.values()].filter((e) => e.m.ativo !== false || e.total)
-    .map((e) => [e.m.nome, e.m.codigo || '', CATEGORIA[e.m.categoria] || '', e.gostei, e.parcial, e.nao, e.total,
+    .map((e) => [e.m.nome, e.m.codigo || '', CATEGORIA[e.m.categoria] || '', e.gostei, e.parcial, e.nao, e.total, e.quero,
       pct(e.gostei + e.parcial * 0.5, e.total), pct(e.nao, e.total), e.pers]);
   const participaram = d.alunos.filter((a) => a.participou).length;
   return limpar({
-    Resumo: [['Modelo', 'Código', 'Categoria', 'Gostei', 'Gostei parcialmente', 'Não gostei', 'Total', 'Índice de aprovação (%)', 'Rejeição (%)', 'Personalizações'], ...resumo],
-    Avaliações: [['Aluno', 'Modelo', 'Código do modelo', 'Categoria', 'Opinião', 'O que gostou', 'O que não gostou', 'Nome no uniforme', 'Símbolo', 'Observações', 'Enviado em'],
-      ...linhas.map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', CATEGORIA[a.categoria] || a.categoria, OPINIAO[a.opiniao], a.gostou, a.naoGostou,
+    Resumo: [['Modelo', 'Código', 'Categoria', 'Gostei', 'Gostei parcialmente', 'Não gostei', 'Total', 'Querem o modelo', 'Índice de aprovação (%)', 'Rejeição (%)', 'Personalizações'], ...resumo],
+    Avaliações: [['Aluno', 'Modelo', 'Código do modelo', 'Categoria', 'Opinião', 'Quer o modelo', 'O que gostou', 'O que não gostou', 'Nome no uniforme', 'Símbolo', 'Observações', 'Enviado em'],
+      ...linhas.map(({ r, a }) => [r.aluno, a.modelo, a.codigo || '', CATEGORIA[a.categoria] || a.categoria, OPINIAO[a.opiniao], a.quero ? 'Sim' : 'Não', a.gostou, a.naoGostou,
         a.personalizacao ? a.personalizacao.nome : '', a.personalizacao ? a.personalizacao.simbolo : '', a.personalizacao ? a.personalizacao.observacoes : '', dataHora(r.enviadoEm)])],
     Alunos: [['Aluno', 'Código', 'Situação', 'Enviado em'],
       ...d.alunos.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
@@ -50,6 +51,7 @@ export function montarAbas(d) {
       ['Participaram', participaram],
       ['Participação (%)', pct(participaram, d.alunos.length)],
       ['Avaliações', linhas.length],
+      ['Marcações “Quero este modelo”', linhas.filter(({ a }) => a.quero).length],
       ['Arquivos JSON', 'Um por dia nesta pasta, com todos os dados: servem para restaurar a votação se precisar.']],
   });
 }
