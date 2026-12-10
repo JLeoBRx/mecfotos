@@ -4,6 +4,43 @@ import { promises as fs, createReadStream } from 'node:fs';
 import path from 'node:path';
 import { handle } from './app.mjs';
 
+/* IP real do cliente, usado só para limitar tentativas (guardado como hash).
+   No Render, o Cloudflare define True-Client-IP, que o cliente não consegue forjar.
+   Quando o pedido chega pelo rewrite do site estático, esse IP é o do proxy do Render;
+   o do visitante vem antes no X-Forwarded-For:
+     [forjado..., VISITANTE, cloudflare, cloudflare, PROXY, cloudflare, balanceador]
+   Fora do Render (desenvolvimento local), vale o primeiro X-Forwarded-For. */
+const PROXIES_RENDER = (process.env.RENDER_PROXY_IPS || '74.220.48.').split(',').map((s) => s.trim()).filter(Boolean);
+const CLOUDFLARE_V4 = ['173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+  '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17', '162.158.0.0/15',
+  '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22'].map((c) => {
+  const [base, bits] = c.split('/');
+  return [ipv4(base), bits === '0' ? 0 : (~0 << (32 - bits)) >>> 0];
+});
+const CLOUDFLARE_V6 = /^(2400:cb00|2606:4700|2803:f800|2405:b500|2405:8100|2c0f:f248|2a06:98c[0-7]):/i;
+
+function ipv4(ip) {
+  const p = ip.split('.');
+  return p.length === 4 ? p.reduce((n, x) => ((n << 8) | (Number(x) & 255)) >>> 0, 0) : null;
+}
+
+function ehCloudflare(ip) {
+  if (!ip) return false;
+  if (ip.includes(':')) return CLOUDFLARE_V6.test(ip);
+  const n = ipv4(ip);
+  return n !== null && CLOUDFLARE_V4.some(([base, mask]) => ((n & mask) >>> 0) === base);
+}
+
+export function ipCliente(h, remoto = '') {
+  const xff = String(h['x-forwarded-for'] || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const tci = String(h['true-client-ip'] || '').trim();
+  if (!tci) return xff[0] || remoto;
+  const n = xff.length;
+  if (n >= 6 && xff[n - 3] === tci && PROXIES_RENDER.some((p) => tci.startsWith(p))
+    && ehCloudflare(xff[n - 4]) && ehCloudflare(xff[n - 5])) return xff[n - 6];
+  return tci;
+}
+
 const TIPOS = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
@@ -38,12 +75,7 @@ async function api(req, res) {
       return;
     }
   }
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
-  // TEMPORÁRIO: diagnóstico dos cabeçalhos de IP no Render (inerte sem DIAG_IP_TOKEN).
-  if (process.env.DIAG_IP_TOKEN && req.headers['x-diag'] === process.env.DIAG_IP_TOKEN) {
-    const h = req.headers;
-    console.log('[mec3-diag]', JSON.stringify({ xff: h['x-forwarded-for'], tci: h['true-client-ip'], cfc: h['cf-connecting-ip'], xri: h['x-real-ip'], xfh: h['x-forwarded-host'], host: h.host, nomes: Object.keys(h) }));
-  }
+  const ip = ipCliente(req.headers, req.socket.remoteAddress);
   const resposta = await handle(new Request(`${proto}://${host}${req.url}`, { method: req.method, headers, body }), { ip });
   const saida = {};
   resposta.headers.forEach((valor, nome) => { saida[nome] = valor; });

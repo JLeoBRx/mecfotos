@@ -204,3 +204,16 @@ test('logout encerra a sessão no navegador', async () => {
   const r = await call('POST', '/api/admin/logout', { headers: adm });
   assert.match(r.headers.get('set-cookie'), /Max-Age=0/);
 });
+
+test('IP do cliente no Render não pode ser forjado', async () => {
+  const { ipCliente } = await import('../server/http.mjs');
+  // Pelo site (rewrite): o visitante vem antes dos saltos do Cloudflare e do proxy do Render.
+  assert.equal(ipCliente({ 'true-client-ip': '74.220.48.251', 'x-forwarded-for': '10.1.1.1,198.51.100.7, 172.71.146.131, 172.71.146.131,74.220.48.251, 104.23.209.109, 10.29.215.5' }), '198.51.100.7');
+  assert.equal(ipCliente({ 'true-client-ip': '74.220.48.251', 'x-forwarded-for': '198.51.100.8, 172.71.146.130, 172.71.146.130,74.220.48.251, 172.71.190.235, 10.28.177.12' }), '198.51.100.8');
+  // Direto na API: vale o True-Client-IP, mesmo com X-Forwarded-For forjado.
+  assert.equal(ipCliente({ 'true-client-ip': '198.51.100.9', 'x-forwarded-for': '10.2.2.2,198.51.100.9, 162.158.79.81, 10.29.219.141' }), '198.51.100.9');
+  // Forjando uma cadeia "de proxy" direto na API: continua valendo o IP real.
+  assert.equal(ipCliente({ 'true-client-ip': '198.51.100.9', 'x-forwarded-for': '1.1.1.1, 172.71.0.1, 172.71.0.1,198.51.100.9, 162.158.79.81, 10.29.219.141' }), '198.51.100.9');
+  // Desenvolvimento local (sem Cloudflare).
+  assert.equal(ipCliente({}, '127.0.0.1'), '127.0.0.1');
+});

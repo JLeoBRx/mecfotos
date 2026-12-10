@@ -81,6 +81,8 @@ Sem `DATABASE_URL`, os dados ficam num banco local temporário (emulação do Ne
 
 ## Publicação (Render)
 
+Endereço: **<https://mec3-2027.onrender.com>** (uniformes em `/uniformes`, painel em `/admin`).
+
 `render.yaml` descreve os três serviços, todos com deploy automático a cada commit na branch publicada:
 
 | Serviço          | Tipo           | Função |
@@ -92,6 +94,10 @@ Sem `DATABASE_URL`, os dados ficam num banco local temporário (emulação do Ne
 Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`, `ADMIN_PASSWORD` (senha do painel), `SESSION_SECRET` e `ALLOWED_ORIGINS` (endereço do site). Para trocar a senha do painel, altere `ADMIN_PASSWORD` em *mec3-2027-api → Environment*; as sessões abertas expiram em até 8 horas.
 
 No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depois disso leva até um minuto, e as páginas avisam "Conectando ao servidor…". O site em si não dorme.
+
+**Domínio próprio:** em *mec3-2027 → Settings → Custom Domains*, adicione o domínio e crie no DNS o registro que o Render indicar (CNAME para `mec3-2027.onrender.com`). Só depois de o domínio responder pelo Render, remova-o do Netlify.
+
+**Limites do plano gratuito (compartilhados com os outros serviços da conta):** 5 GB de banda por mês e 750 horas de serviço web. O PostgreSQL gratuito expira 30 dias após a criação; antes disso, mude para um plano pago em *mec3-2027-db* ou exporte os dados pelo painel (CSV/Excel).
 
 `netlify.toml` e `netlify/functions/` mantêm a publicação no Netlify funcionando (Functions + Blobs) até a migração ser validada.
 
