@@ -1,17 +1,24 @@
 {
-  "name": "mecatronica-2025",
+  "name": "mec3-2027",
   "version": "1.0.0",
   "private": true,
-  "description": "Mecatrônica 2025 — uma experiência digital para guardar as memórias da turma.",
+  "description": "MEC 3 — 2027: galeria da turma e votação dos uniformes.",
   "scripts": {
+    "dev": "node tools/dev-server.mjs",
+    "test": "node --test tests/api.test.mjs",
     "build": "node tools/build.mjs",
     "build:videos": "node tools/build.mjs --videos",
-    "start": "npx --yes http-server -c-1 -p 8080 ."
+    "dist": "node tools/dist.mjs",
+    "start": "node server/index.mjs"
   },
   "optionalDependencies": {
     "sharp": "^0.34.5"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13",
+    "pg": "^8.23.1"
   }
 }

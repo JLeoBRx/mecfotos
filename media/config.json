@@ -2,5 +2,18 @@
   "capa": "foto133.jpg",
   "abertura": "foto176.jpg",
   "final": "foto183.jpg",
-  "destaques": ["foto230.jpg", "foto140.jpg", "foto225.jpg", "foto24.jpg", "foto202.jpg"]
+  "destaques": [
+    "foto230.jpg",
+    "foto140.jpg",
+    "foto225.jpg",
+    "foto24.jpg",
+    "foto202.jpg"
+  ],
+  "musicas": {
+    "musica-de-fundo01.mp3": "Aquarela",
+    "musica-de-fundo02.mp3": "Velha Infância",
+    "musica-de-fundo03.mp3": "Pra Você Guardei o Amor",
+    "musica-de-fundo04.mp3": "Trevo (Tu)",
+    "musica-de-fundo05.mp3": "Partilhar"
+  }
 }

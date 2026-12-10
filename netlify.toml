@@ -1,0 +1,36 @@
+# Site estático (pré-gerado) + uma Netlify Function para a votação dos uniformes.
+# Variável obrigatória na Netlify (Site configuration → Environment variables):
+#   ADMIN_PASSWORD  senha do painel /admin (não fica no código)
+# Opcional: SESSION_SECRET (assinatura das sessões; sem ela, deriva da senha)
+
+[build]
+  command = "node tools/dist.mjs"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/uniformes"
+  to = "/uniformes.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Cache-Control = "no-store"

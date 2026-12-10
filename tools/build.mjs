@@ -204,7 +204,20 @@ function targetWidths(w) {
 
 const toHex = (r, g, b) => '#' + [r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('');
 
-async function processPhotos(sharp) {
+// media/categorias.json: { "categorias": [{id, nome}], "fotos": { "foto0.jpg": ["oficina"] } }
+async function readCategories() {
+  const file = path.join(MEDIA, 'categorias.json');
+  if (!(await exists(file))) return { categorias: [], fotos: {} };
+  try {
+    const data = JSON.parse(await fs.readFile(file, 'utf8'));
+    return { categorias: Array.isArray(data.categorias) ? data.categorias : [], fotos: data.fotos || {}, capa: data.capa || null };
+  } catch (err) {
+    warn(`media/categorias.json inválido (${err.message}) — ignorado.`);
+    return { categorias: [], fotos: {} };
+  }
+}
+
+async function processPhotos(sharp, categories = { fotos: {} }) {
   const dir = path.join(MEDIA, 'fotos');
   const files = await walk(dir);
   const photos = [];
@@ -283,6 +296,8 @@ async function processPhotos(sharp) {
     }
 
     const item = { src: webPath(abs), w, h };
+    const cats = categories.fotos[rel] || categories.fotos[path.posix.basename(rel)];
+    if (Array.isArray(cats) && cats.length) item.cat = cats;
     if (color) item.color = color;
     if (widths.length) {
       item.v = widths;
@@ -501,6 +516,7 @@ function serialize(manifest) {
     `  "photos": ${lines(manifest.photos)},`,
     `  "videos": ${lines(manifest.videos)},`,
     `  "music": ${lines(manifest.music)},`,
+    `  "categories": ${JSON.stringify(manifest.categories)},`,
     `  "effects": ${JSON.stringify(manifest.effects)},`,
     `  "config": ${JSON.stringify(manifest.config)}`,
     '};',
@@ -522,12 +538,17 @@ async function main() {
   console.log(`  ffmpeg: ${ffmpeg ? 'sim (capas e duração dos vídeos)' : 'não (vídeos sem capa gerada)'}`);
 
   const config = await readConfig();
-  const photos = await processPhotos(sharp);
+  const categories = await readCategories();
+  const photos = await processPhotos(sharp, categories);
+  const known = new Set(categories.categorias.map((c) => c.id));
+  for (const [name, cats] of Object.entries(categories.fotos)) {
+    for (const c of cats) if (!known.has(c)) warn(`categorias.json: "${name}" usa a categoria "${c}", que não está na lista.`);
+  }
   const videos = await processVideos(ffmpeg, config, sharp);
   const { music, effects } = await processMusic(ffmpeg, config);
   checkConfig(config, photos);
 
-  const manifest = { generated: new Date().toISOString(), photos, videos, music, effects, config };
+  const manifest = { generated: new Date().toISOString(), photos, videos, music, effects, categories: { capa: categories.capa, lista: categories.categorias }, config };
   await fs.writeFile(path.join(MEDIA, 'manifest.js'), serialize(manifest));
   const removed = await prune(GEN);
 

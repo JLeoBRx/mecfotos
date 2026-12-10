@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="pt-BR" class="js is-entered u-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Uniformes — MEC 3 · 2027</title>
+  <meta name="description" content="Veja os modelos de camisetas e jaquetas da MEC 3 — 2027, avalie e escolha seu nome e seu símbolo.">
+  <meta name="theme-color" content="#14070b">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Uniformes — MEC 3 · 2027">
+  <meta property="og:description" content="Avalie os modelos de camisetas e jaquetas e personalize o seu.">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/cinzel-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/uniformes.css">
+  <script src="assets/js/uniformes.js" defer></script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-like" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path class="fill" d="M12 4a8 8 0 0 1 0 16z"/></symbol>
+    <symbol id="i-no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="m8.5 8.5 7 7"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  </svg>
+
+  <header class="u-nav">
+    <a class="u-nav__brand" href="./">MEC 3 <span>2027</span></a>
+    <nav class="u-nav__links" aria-label="Principal">
+      <a href="./#fotos">Galeria</a>
+      <a href="uniformes.html" aria-current="page">Uniformes</a>
+    </nav>
+    <button class="u-nav__me" id="me" type="button" hidden></button>
+  </header>
+
+  <main id="conteudo">
+    <section class="u-hero" aria-labelledby="u-title">
+      <p class="eyebrow">MEC 3 · 2027</p>
+      <h1 class="u-hero__title" id="u-title">Uniformes</h1>
+      <p class="u-hero__lede">Veja cada modelo de perto, diga o que achou e, se quiser, escolha o nome e o símbolo que vão no seu.</p>
+      <div class="u-hero__actions">
+        <button class="u-btn u-btn--gold" id="participar" type="button">Participar da votação</button>
+        <p class="u-status" id="status" aria-live="polite"><span class="u-status__dot"></span><span id="status-text">Carregando…</span></p>
+      </div>
+      <ol class="u-steps">
+        <li><span>1</span>Veja os modelos</li>
+        <li><span>2</span>Avalie os que quiser</li>
+        <li><span>3</span>Personalize (opcional)</li>
+        <li><span>4</span>Revise e envie</li>
+      </ol>
+    </section>
+
+    <section class="u-catalog" aria-label="Modelos">
+      <div class="u-tabs" role="tablist" aria-label="Categorias">
+        <button class="u-tab" role="tab" id="tab-jaqueta" aria-controls="grid" aria-selected="true" data-cat="jaqueta" type="button">Jaquetas <span class="u-tab__n" data-n="jaqueta"></span></button>
+        <button class="u-tab" role="tab" id="tab-camiseta" aria-controls="grid" aria-selected="false" data-cat="camiseta" type="button">Camisetas <span class="u-tab__n" data-n="camiseta"></span></button>
+      </div>
+      <div class="u-grid" id="grid" role="tabpanel" aria-labelledby="tab-jaqueta" aria-busy="true">
+        <div class="u-card u-card--skeleton"></div><div class="u-card u-card--skeleton"></div><div class="u-card u-card--skeleton"></div>
+      </div>
+      <div class="u-state" id="state" hidden></div>
+    </section>
+  </main>
+
+  <div class="u-bar" id="bar" hidden>
+    <p class="u-bar__text"><strong id="bar-n">0</strong> <span id="bar-label">modelos avaliados</span></p>
+    <button class="u-btn u-btn--gold" id="revisar" type="button">Revisar e enviar</button>
+  </div>
+
+  <!-- Visualizador do modelo -->
+  <dialog class="u-viewer" id="viewer" aria-labelledby="v-title">
+    <div class="u-viewer__stage" id="stage">
+      <div class="u-zoom" id="zoom">
+        <img class="u-zoom__img" id="v-img" alt="" draggable="false">
+        <canvas class="u-zoom__img" id="v-canvas" hidden></canvas>
+      </div>
+      <div class="u-zoom-tools" role="group" aria-label="Zoom">
+        <button class="u-icon" type="button" id="z-out" aria-label="Diminuir zoom"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <span class="u-zoom-tools__v" id="z-val">100%</span>
+        <button class="u-icon" type="button" id="z-in" aria-label="Aumentar zoom"><svg class="icon"><use href="#i-plus"/></svg></button>
+        <button class="u-icon" type="button" id="z-fit" aria-label="Ajustar à tela"><svg class="icon"><use href="#i-fit"/></svg></button>
+      </div>
+      <button class="u-icon u-viewer__nav u-viewer__nav--prev" type="button" id="v-prev" aria-label="Modelo anterior"><svg class="icon"><use href="#i-left"/></svg></button>
+      <button class="u-icon u-viewer__nav u-viewer__nav--next" type="button" id="v-next" aria-label="Próximo modelo"><svg class="icon"><use href="#i-right"/></svg></button>
+      <p class="u-viewer__hint" id="v-hint">Use dois dedos ou a rolagem para aproximar</p>
+    </div>
+    <aside class="u-viewer__panel">
+      <header class="u-viewer__head">
+        <div>
+          <p class="u-code" id="v-code"></p>
+          <h2 class="u-viewer__title" id="v-title"></h2>
+          <p class="u-viewer__pos" id="v-pos"></p>
+        </div>
+        <button class="u-icon" type="button" id="v-close" aria-label="Fechar"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="u-views" id="v-views" role="group" aria-label="Vistas"></div>
+      <label class="u-preview-toggle" id="v-preview-wrap" hidden>
+        <input type="checkbox" id="v-preview" checked> Mostrar com a minha personalização
+      </label>
+
+      <div class="u-eval" id="eval">
+        <p class="u-eval__cta" id="eval-cta">Para avaliar, toque em <strong>Participar da votação</strong> e digite seu código.</p>
+        <form class="u-form" id="form" hidden novalidate>
+          <fieldset class="u-opinions">
+            <legend>O que você achou deste modelo?</legend>
+            <label class="u-opinion"><input type="radio" name="opiniao" value="gostei"><span><svg class="icon"><use href="#i-like"/></svg>Gostei</span></label>
+            <label class="u-opinion"><input type="radio" name="opiniao" value="parcial"><span><svg class="icon"><use href="#i-half"/></svg>Gostei parcialmente</span></label>
+            <label class="u-opinion"><input type="radio" name="opiniao" value="nao"><span><svg class="icon"><use href="#i-no"/></svg>Não gostei</span></label>
+          </fieldset>
+          <label class="u-field">O que você gostou?
+            <textarea name="gostou" rows="2" maxlength="600" placeholder="Cores, símbolos, corte, detalhes…"></textarea>
+          </label>
+          <label class="u-field">O que você não gostou?
+            <textarea name="naoGostou" rows="2" maxlength="600" placeholder="O que mudaria?"></textarea>
+          </label>
+
+          <section class="u-custom" id="custom" hidden aria-labelledby="custom-title">
+            <h3 class="u-custom__title" id="custom-title">Personalização <span>opcional</span></h3>
+            <label class="u-field">Nome no uniforme
+              <input type="text" name="nome" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Como quer ser chamado(a)">
+            </label>
+            <fieldset class="u-symbols" id="symbols">
+              <legend>Símbolo</legend>
+              <div class="u-symbols__grid" id="symbols-grid"></div>
+            </fieldset>
+            <label class="u-field">Observações
+              <textarea name="observacoes" rows="2" maxlength="400" placeholder="Tamanho, ajustes, outra ideia…"></textarea>
+            </label>
+          </section>
+
+          <div class="u-form__actions">
+            <p class="u-saved" id="saved" aria-live="polite"></p>
+            <button class="u-btn u-btn--ghost" type="button" id="limpar" hidden>Remover avaliação</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </dialog>
+
+  <!-- Código do aluno -->
+  <dialog class="u-dialog" id="login" aria-labelledby="login-title">
+    <form class="u-dialog__body" id="login-form" method="dialog" novalidate>
+      <h2 class="u-dialog__title" id="login-title">Participar da votação</h2>
+      <p class="u-dialog__text">Digite o código individual que você recebeu da comissão. Cada código vale para uma participação.</p>
+      <label class="u-field">Seu código
+        <input class="u-code-input" type="text" id="login-code" inputmode="latin" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="XXXX-XXXX" required>
+      </label>
+      <p class="u-error" id="login-error" role="alert" hidden></p>
+      <div class="u-dialog__actions">
+        <button class="u-btn u-btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="u-btn u-btn--gold" type="submit" id="login-go">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Revisão -->
+  <dialog class="u-dialog u-dialog--wide" id="review" aria-labelledby="review-title">
+    <div class="u-dialog__body">
+      <h2 class="u-dialog__title" id="review-title">Revise antes de enviar</h2>
+      <p class="u-dialog__text" id="review-who"></p>
+      <ul class="u-review" id="review-list"></ul>
+      <p class="u-error" id="review-error" role="alert" hidden></p>
+      <div class="u-dialog__actions">
+        <button class="u-btn u-btn--ghost" type="button" data-close>Continuar avaliando</button>
+        <button class="u-btn u-btn--gold" type="button" id="enviar">Enviar respostas</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Confirmação -->
+  <dialog class="u-dialog" id="done" aria-labelledby="done-title">
+    <div class="u-dialog__body u-done">
+      <span class="u-done__seal"><svg class="icon"><use href="#i-check"/></svg></span>
+      <h2 class="u-dialog__title" id="done-title">Participação confirmada</h2>
+      <p class="u-dialog__text" id="done-text"></p>
+      <ul class="u-review u-review--compact" id="done-list"></ul>
+      <p class="u-dialog__note">Suas respostas são vistas apenas pela comissão.</p>
+      <div class="u-dialog__actions">
+        <button class="u-btn u-btn--gold" type="button" data-close>Fechar</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,8 +1,14 @@
-# Mecatrônica 2025
+# MEC 3 — 2027
 
-> Uma história que terminou, mas que pode ser revivida.
+> Os melhores anos das nossas vidas.
 
-Site-memória da turma: uma introdução cinematográfica, um hero em tela cheia e uma narrativa em capítulos com memórias, galeria editorial, vídeos, números e um final emocional. É HTML, CSS e JavaScript puro, sem frameworks e sem bibliotecas de animação.
+Site da turma com três partes:
+
+- **Galeria** (`/`): introdução cinematográfica, álbuns por tema, busca, filtros, lightbox, vídeos, trilha e final.
+- **Uniformes** (`/uniformes`): cada aluno vê os modelos de frente e costas com zoom, avalia, personaliza (nome e símbolo) e envia uma única vez com o seu código individual.
+- **Painel** (`/admin`): área privada da comissão com estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
+
+O front-end é HTML, CSS e JavaScript puro. A API (`server/`) é Node sem framework e grava em PostgreSQL. A versão original do Netlify está guardada em `legado/netlify-original/`.
 
 ## Como adicionar as mídias
 
@@ -14,7 +20,7 @@ Site-memória da turma: uma introdução cinematográfica, um hero em tela cheia
    | `media/videos/`  | vídeos                                           | mp4, webm, mov, m4v              |
    | `media/musicas/` | trilhas do player                                | mp3, m4a, aac, ogg, opus, wav    |
 
-2. Gere o manifesto (requer [Node.js](https://nodejs.org) 18+):
+2. Gere o manifesto (requer [Node.js](https://nodejs.org) 20+):
 
    ```bash
    npm install        # opcional, mas recomendado: instala o "sharp" para otimizar as fotos
@@ -32,6 +38,7 @@ O site só mostra o que estiver no manifesto. Por isso, **rode `npm run build` s
 - **Vídeos de celular (.mov / HEVC):** nem todo navegador toca. Rode `npm run build:videos` para converter para MP4 H.264 leve, com no máximo 1920 px e reprodução que começa antes do download terminar.
 - **Músicas:** o título vem das tags do arquivo (com `ffmpeg`) ou do nome do arquivo (`01 - Nossa música.mp3` → "Nossa música"). Nomes genéricos viram só o número (`musica-de-fundo01.mp3` → "Trilha 01").
 - **Efeito do projetor:** um áudio em `media/musicas/` cujo nome começa com `projetor` não entra na playlist. Ele toca uma vez, quando a cortina da introdução se abre, e a trilha entra logo depois.
+- **Álbuns:** `media/categorias.json` define os álbuns da galeria (nome e capa) e o álbum de cada foto. Uma foto pode estar em mais de um álbum.
 - **Avisos:** formatos que não abrem no navegador (HEIC, por exemplo) e referências inválidas no `config.json` aparecem no final da execução.
 
 Arquivos gerados para mídias que não existem mais são removidos automaticamente.
@@ -60,26 +67,51 @@ Sem configuração, o site escolhe sozinho. A capa é a primeira foto horizontal
 
 Rode `npm run build` depois de editar o arquivo.
 
-## Ver o site
+## Ver o site no computador
 
-- Abrir `index.html` direto no navegador funciona.
-- Para testar como ficará publicado: `npm start` e acesse <http://localhost:8080>.
+```bash
+npm install
+ADMIN_PASSWORD=uma-senha-local npm run dev     # site + API em http://localhost:8888
+npm test                                       # testes da API
+```
+
+Sem `DATABASE_URL`, os dados ficam num banco local temporário (emulação do Netlify Blobs). Com `DATABASE_URL=postgresql://…`, a API usa o PostgreSQL, como no Render.
+
 - **Pré-visualização do layout:** `index.html?demo` preenche a página com imagens abstratas de demonstração, útil para ver galeria, lightbox e vídeos antes de ter as mídias. Nada disso aparece no site normal.
 
-## Publicar (GitHub Pages)
+## Publicação (Render)
 
-Em *Settings → Pages*, escolha *Deploy from a branch* e selecione a branch e a pasta `/ (root)`. O site é estático e não precisa de build no servidor; basta que `media/manifest.js` e `media/_gerado/` estejam no commit.
+`render.yaml` descreve os três serviços, todos com deploy automático a cada commit na branch publicada:
 
-O GitHub Pages aceita sites de até 1 GB e arquivos de até 100 MB. Com muitas fotos originais grandes, considere guardar os originais fora do repositório. Depois do build o site usa só as versões em `media/_gerado/`; o original fica como reserva, caso a versão otimizada falhe.
+| Serviço          | Tipo           | Função |
+| ---------------- | -------------- | ------ |
+| `mec3-2027`      | Static Site    | Galeria, uniformes e painel (CDN). Build: `node tools/dist.mjs` → `dist/`. Encaminha `/api/*` para a API. |
+| `mec3-2027-api`  | Web Service    | API (`node server/index.mjs`), health check em `/api/saude`. |
+| `mec3-2027-db`   | PostgreSQL     | Avaliações, turma, catálogo e imagens enviadas pelo painel (tabela `mec3_kv`). |
+
+Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`, `ADMIN_PASSWORD` (senha do painel), `SESSION_SECRET` e `ALLOWED_ORIGINS` (endereço do site). Para trocar a senha do painel, altere `ADMIN_PASSWORD` em *mec3-2027-api → Environment*; as sessões abertas expiram em até 8 horas.
+
+No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depois disso leva até um minuto, e as páginas avisam "Conectando ao servidor…". O site em si não dorme.
+
+`netlify.toml` e `netlify/functions/` mantêm a publicação no Netlify funcionando (Functions + Blobs) até a migração ser validada.
+
+## Votação dos uniformes
+
+1. No painel, aba **Turma**, cole a lista de nomes: cada aluno recebe um código individual (ex.: `K7MP-2QXA`). Entregue os códigos em particular.
+2. O aluno abre `/uniformes`, vê os modelos sem precisar de código e, para votar, informa o código. Avaliar todos os modelos é opcional; a personalização só aparece em "Gostei" ou "Gostei parcialmente".
+3. Antes de enviar há uma revisão. Cada código envia uma vez só; o rascunho fica salvo no aparelho até o envio.
+4. As respostas só podem ser lidas no painel, com sessão válida. Os alunos nunca veem respostas de outros.
+
+Proteções: senha comparada em tempo constante, sessão assinada em cookie `HttpOnly`/`SameSite=Strict`, verificação de origem nas alterações, limite de tentativas por IP e validação de tudo no servidor (nomes, textos, imagens).
 
 ## Experiência
 
-1. **Introdução:** tela preta, um brilho, "MECATRÔNICA", "2025" e a frase surgem em sequência. O botão **Entrar na memória** abre a cena como a cortina de um filme. Um clique antes do fim adianta a sequência.
+1. **Introdução:** tela preta, um brilho, "MEC 3", "2027" e a frase surgem em sequência. O botão **Entrar na memória** abre a cena como a cortina de um filme. Um clique antes do fim adianta a sequência.
 2. **Hero:** a capa ocupa a tela, com parallax discreto.
 3. **Capítulos I–IV:** frases que aparecem palavra por palavra entre as seções.
 4. **Memórias:** até 5 fotos com bastante espaço vazio.
-5. **Fotografias:** galeria editorial com proporções e posições variadas, carregada em lotes ("Ver mais fotografias").
-6. **Lightbox:** tela cheia com contador (`12 / 238`), ← → e ESC no teclado, arrastar para os lados no celular, arrastar para baixo para fechar, e o botão "voltar" do celular fecha o visualizador.
+5. **Fotografias:** galeria editorial em lotes ("Ver mais fotografias"), com álbuns por tema, busca (por tema, número `12` ou arquivo `foto12`), filtro horizontal/vertical, estados de carregamento e de "nada encontrado".
+6. **Lightbox:** tela cheia com contador (`12 / 233`), legenda, download, ← → e ESC no teclado, arrastar para os lados no celular, arrastar para baixo para fechar, e o botão "voltar" do celular fecha o visualizador.
 7. **Momentos em movimento:** vídeos em uma faixa horizontal (deslizar ou arrastar). Cada vídeo só carrega quando é aberto, e a música pausa enquanto ele toca.
 8. **Em números:** contagem animada a partir dos arquivos reais.
 9. **Final:** "O ano acabou." → "Mas a história continua." → título → "Para nunca esquecer." → **Reviver a experiência ↻**, que volta ao início.
@@ -99,11 +131,19 @@ O GitHub Pages aceita sites de até 1 GB e arquivos de até 100 MB. Com muitas f
 ## Estrutura
 
 ```
-index.html              página
-assets/css/style.css    estilos (paleta, tipografia, componentes, responsivo, movimento reduzido)
-assets/js/main.js       interações (introdução, galeria, lightbox, vídeos, música, final…)
-assets/fonts/           Cormorant Garamond e Inter (licença SIL OFL, incluída)
-assets/img/             grão de filme e favicon
-media/                  suas mídias + manifest.js (gerado) + _gerado/ (versões otimizadas)
-tools/build.mjs         gerador do manifesto e das versões otimizadas
+index.html · uniformes.html · admin.html     páginas
+assets/css/  assets/js/                      estilos e scripts (main, uniformes, admin, xlsx)
+assets/fonts/                                Cormorant Garamond, Inter e Cinzel (SIL OFL, incluída)
+media/                                       mídias, manifest.js e _gerado/ (gerados), categorias.json
+media/uniformes/                             fotos iniciais dos modelos e os 7 símbolos
+server/app.mjs                               API (rotas, validação, autenticação)
+server/storage.mjs                           PostgreSQL ou Netlify Blobs
+server/index.mjs · server/http.mjs           servidor Node (Render) e adaptador HTTP
+server/seed.mjs                              catálogo inicial (modelos e símbolos)
+netlify/functions/api.mjs                    a mesma API como Netlify Function
+tests/api.test.mjs                           testes da API
+tools/build.mjs · tools/dist.mjs             manifesto/otimização e pacote do site (dist/)
+tools/dev-server.mjs                         servidor local
+render.yaml · netlify.toml                   publicação
+legado/netlify-original/                     cópia do site original
 ```

@@ -1,0 +1,206 @@
+// Testes da API dos uniformes, com o código real.
+// Uso: npm test                                   (armazenamento Netlify Blobs emulado)
+//      TEST_DATABASE_URL=postgres://... npm test  (PostgreSQL, como no Render — a tabela mec3_kv é recriada)
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { promises as fs } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { BlobsServer } from '@netlify/blobs/server';
+import { setEnvironmentContext } from '@netlify/blobs';
+
+process.env.ADMIN_PASSWORD = 'senha-de-teste';
+const PG = process.env.TEST_DATABASE_URL;
+if (PG) process.env.DATABASE_URL = PG;
+const { handle } = await import('../server/app.mjs');
+const { fecharBanco, backend } = await import('../server/storage.mjs');
+
+let server;
+let dir;
+let cookie = '';
+let ipSeq = 0;
+
+before(async () => {
+  if (PG) {
+    const { default: pg } = await import('pg');
+    const c = new pg.Client({ connectionString: PG });
+    await c.connect();
+    await c.query('drop table if exists mec3_kv');
+    await c.end();
+    return;
+  }
+  dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mec3-api-'));
+  const token = 'token-de-teste';
+  server = new BlobsServer({ directory: dir, token });
+  const { port } = await server.start();
+  const url = `http://localhost:${port}`;
+  setEnvironmentContext({ siteID: 'teste', token, edgeURL: url, uncachedEdgeURL: url });
+});
+after(async () => {
+  if (PG) {
+    await fecharBanco();
+    return;
+  }
+  await server.stop();
+  await fs.rm(dir, { recursive: true, force: true });
+});
+
+async function call(metodo, rota, { body, raw, headers = {}, comCookie = true, ip } = {}) {
+  const h = new Headers(headers);
+  if (comCookie && cookie) h.set('cookie', cookie);
+  if (body !== undefined) h.set('content-type', 'application/json');
+  const req = new Request(`http://localhost${rota}`, {
+    method: metodo,
+    headers: h,
+    body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
+  });
+  const res = await handle(req, { ip: ip || `10.0.0.${(ipSeq += 1) % 250}` });
+  const tipo = res.headers.get('content-type') || '';
+  return { status: res.status, headers: res.headers, data: tipo.includes('json') ? await res.json() : await res.arrayBuffer() };
+}
+const adm = { 'x-mec3': '1' };
+
+test('saúde: API responde e informa o banco em uso', async () => {
+  const r = await call('GET', '/api/saude');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.banco, backend());
+});
+
+test('catálogo público traz os modelos e os sete símbolos iniciais', async () => {
+  const r = await call('GET', '/api/catalogo');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.modelos.length, 4);
+  assert.equal(r.data.simbolos.length, 7);
+  assert.equal(r.data.votacaoAberta, true);
+});
+
+test('painel exige sessão válida no servidor', async () => {
+  assert.equal((await call('GET', '/api/admin/dados', { comCookie: false })).status, 401);
+  assert.equal((await call('POST', '/api/admin/login', { body: { senha: 'errada' } })).status, 401);
+  const forjado = 'eyJleHAiOjk5OTk5OTk5OTk5OTl9.assinatura-falsa';
+  assert.equal((await call('GET', '/api/admin/dados', { headers: { cookie: `mec3_admin=${forjado}` }, comCookie: false })).status, 401);
+  const ok = await call('POST', '/api/admin/login', { body: { senha: 'senha-de-teste' } });
+  assert.equal(ok.status, 200);
+  const sc = ok.headers.get('set-cookie');
+  assert.match(sc, /HttpOnly/);
+  assert.match(sc, /SameSite=Strict/);
+  cookie = sc.split(';')[0];
+  assert.equal((await call('GET', '/api/admin/dados')).status, 200);
+});
+
+test('alterações do painel exigem o cabeçalho de confirmação e origem do site', async () => {
+  assert.equal((await call('POST', '/api/admin/alunos', { body: { nomes: ['X'] } })).status, 403);
+  assert.equal((await call('POST', '/api/admin/alunos', { body: { nomes: ['X'] }, headers: { ...adm, origin: 'https://malicioso.example' } })).status, 403);
+});
+
+let alunos = [];
+test('turma: cria alunos com códigos únicos e ignora nomes repetidos', async () => {
+  const r = await call('POST', '/api/admin/alunos', { body: { nomes: ['Ana Souza', 'Bruno Lima', 'ana souza', '  ', 'Carla Dias'] }, headers: adm });
+  assert.equal(r.status, 201);
+  alunos = r.data.criados;
+  assert.equal(alunos.length, 3);
+  assert.equal(new Set(alunos.map((a) => a.codigo)).size, 3);
+  alunos.forEach((a) => assert.match(a.codigo, /^[A-HJ-NP-Z2-9]{8}$/));
+});
+
+test('aluno entra com o código e envia avaliações com personalização', async () => {
+  assert.equal((await call('POST', '/api/participacao', { body: { codigo: 'ZZZZZZZZ' } })).status, 404);
+  const ana = alunos[0];
+  const p = await call('POST', '/api/participacao', { body: { codigo: ana.codigo.toLowerCase().replace(/(.{4})/, '$1-') } });
+  assert.equal(p.status, 200);
+  assert.equal(p.data.aluno.nome, 'Ana Souza');
+  assert.equal(p.data.jaParticipou, false);
+
+  const envio = await call('POST', '/api/respostas', {
+    body: {
+      codigo: ana.codigo,
+      avaliacoes: [
+        { modeloId: 'jaqueta-branca-vinho', opiniao: 'gostei', gostou: 'As cores', naoGostou: '', personalizacao: { nome: 'Ana', simboloId: 'ira', observacoes: 'Tamanho M' } },
+        { modeloId: 'camiseta-branca-vinho', opiniao: 'nao', gostou: '', naoGostou: 'Muito branca', personalizacao: { nome: 'Ignorado' } },
+      ],
+    },
+  });
+  assert.equal(envio.status, 201);
+  assert.equal(envio.data.total, 2);
+});
+
+test('impede respostas duplicadas do mesmo aluno', async () => {
+  const r = await call('POST', '/api/respostas', { body: { codigo: alunos[0].codigo, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'parcial' }] } });
+  assert.equal(r.status, 409);
+  const p = await call('POST', '/api/participacao', { body: { codigo: alunos[0].codigo } });
+  assert.equal(p.data.jaParticipou, true);
+  assert.equal(p.data.resumo.length, 2);
+});
+
+test('valida opinião, nome do uniforme e símbolo', async () => {
+  const b = alunos[1].codigo;
+  assert.equal((await call('POST', '/api/respostas', { body: { codigo: b, avaliacoes: [] } })).status, 400);
+  assert.equal((await call('POST', '/api/respostas', { body: { codigo: b, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'talvez' }] } })).status, 400);
+  assert.equal((await call('POST', '/api/respostas', { body: { codigo: b, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei', personalizacao: { nome: 'B<script>' } }] } })).status, 400);
+  assert.equal((await call('POST', '/api/respostas', { body: { codigo: b, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei', personalizacao: { simboloId: 'nao-existe' } }] } })).status, 400);
+  assert.equal((await call('POST', '/api/respostas', { body: { codigo: b, avaliacoes: [{ modeloId: 'x', opiniao: 'gostei' }] } })).status, 400);
+});
+
+test('respostas individuais só aparecem no painel (não há rota pública)', async () => {
+  assert.equal((await call('GET', '/api/respostas', { comCookie: false })).status, 404);
+  const d = await call('GET', '/api/admin/dados');
+  const r = d.data.respostas.find((x) => x.alunoId === alunos[0].id);
+  assert.equal(r.avaliacoes[0].personalizacao.simbolo, 'Ira');
+  assert.equal(r.avaliacoes[1].personalizacao, null, 'personalização ignorada quando não gostou');
+  assert.equal(d.data.alunos.find((a) => a.id === alunos[0].id).participou, true);
+});
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x1f, 0x15, 0xc4, 0x89]);
+
+test('imagens: aceita JPG/PNG/WebP, recusa outros formatos e serve com o tipo certo', async () => {
+  assert.equal((await call('POST', '/api/admin/imagens', { raw: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]), headers: adm })).status, 415);
+  const up = await call('POST', '/api/admin/imagens', { raw: PNG, headers: { ...adm, 'content-type': 'image/png' } });
+  assert.equal(up.status, 201);
+  const img = await call('GET', `/api/${up.data.src.slice(4)}`, { comCookie: false });
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+});
+
+test('modelos: cria, edita, remove e apaga imagens que ficaram sem uso', async () => {
+  const f = (await call('POST', '/api/admin/imagens', { raw: PNG, headers: adm })).data.src;
+  const c = (await call('POST', '/api/admin/imagens', { raw: PNG, headers: adm })).data.src;
+  const novo = await call('POST', '/api/admin/modelos', { body: { categoria: 'camiseta', nome: 'Camiseta teste', codigo: 'C9', frente: { src: f }, costas: { src: c } }, headers: adm });
+  assert.equal(novo.status, 201);
+  assert.ok((await call('GET', '/api/catalogo')).data.modelos.some((m) => m.id === novo.data.id));
+  const ed = await call('PUT', `/api/admin/modelos/${novo.data.id}`, { body: { nome: 'Camiseta teste 2', ativo: false }, headers: adm });
+  assert.equal(ed.data.nome, 'Camiseta teste 2');
+  assert.ok(!(await call('GET', '/api/catalogo')).data.modelos.some((m) => m.id === novo.data.id), 'inativo some do público');
+  assert.equal((await call('DELETE', `/api/admin/modelos/${novo.data.id}`, { headers: adm })).status, 200);
+  assert.equal((await call('GET', `/api/${f.slice(4)}`)).status, 404, 'imagem órfã apagada');
+  assert.equal((await call('POST', '/api/admin/modelos', { body: { categoria: 'bone', nome: 'x' }, headers: adm })).status, 400);
+});
+
+test('símbolos: renomeia', async () => {
+  const r = await call('PUT', '/api/admin/simbolos/gula', { body: { nome: 'Gula (javali)' }, headers: adm });
+  assert.equal(r.data.nome, 'Gula (javali)');
+});
+
+test('votação encerrada bloqueia novos envios', async () => {
+  await call('PUT', '/api/admin/ajustes', { body: { votacaoAberta: false }, headers: adm });
+  const r = await call('POST', '/api/respostas', { body: { codigo: alunos[2].codigo, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei' }] } });
+  assert.equal(r.status, 403);
+  await call('PUT', '/api/admin/ajustes', { body: { votacaoAberta: true }, headers: adm });
+});
+
+test('painel pode liberar um novo envio e trocar o código de um aluno', async () => {
+  assert.equal((await call('DELETE', `/api/admin/respostas/${alunos[0].id}`, { headers: adm })).status, 200);
+  const novo = await call('PUT', `/api/admin/alunos/${alunos[0].id}`, { body: { novoCodigo: true }, headers: adm });
+  assert.notEqual(novo.data.codigo, alunos[0].codigo);
+  assert.equal((await call('POST', '/api/participacao', { body: { codigo: alunos[0].codigo } })).status, 404);
+});
+
+test('limita tentativas de senha por IP', async () => {
+  let ultimo;
+  for (let i = 0; i < 11; i += 1) ultimo = await call('POST', '/api/admin/login', { body: { senha: 'x' }, ip: '192.168.9.9', comCookie: false });
+  assert.equal(ultimo.status, 429);
+});
+
+test('logout encerra a sessão no navegador', async () => {
+  const r = await call('POST', '/api/admin/logout', { headers: adm });
+  assert.match(r.headers.get('set-cookie'), /Max-Age=0/);
+});

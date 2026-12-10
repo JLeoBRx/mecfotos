@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR" class="js is-entered a-page">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painel da comissão — MEC 3 · 2027</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#14070b">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/uniformes.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+  <script src="assets/js/xlsx.js" defer></script>
+  <script src="assets/js/admin.js" defer></script>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.6 3.8v3.6H16"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+  </svg>
+
+  <!-- Entrada -->
+  <section class="a-login" id="login-view" hidden>
+    <form class="a-login__card" id="login-form" novalidate>
+      <p class="eyebrow">MEC 3 · 2027</p>
+      <h1 class="a-login__title">Painel da comissão</h1>
+      <p class="a-login__text">Área restrita. As respostas dos alunos só aparecem aqui.</p>
+      <label class="u-field">Senha
+        <input type="password" id="senha" autocomplete="current-password" required>
+      </label>
+      <p class="u-error" id="login-erro" role="alert" hidden></p>
+      <button class="u-btn u-btn--gold" type="submit" id="login-btn">Entrar</button>
+      <a class="a-login__back" href="./">← Voltar ao site</a>
+    </form>
+  </section>
+
+  <!-- Painel -->
+  <div class="a-app" id="app" hidden>
+    <header class="a-top">
+      <a class="u-nav__brand" href="./">MEC 3 <span>2027</span></a>
+      <span class="a-top__label">Painel da comissão</span>
+      <div class="a-top__actions">
+        <span class="a-top__sync" id="sync" aria-live="polite"></span>
+        <button class="u-btn u-btn--ghost a-btn-sm" type="button" id="atualizar"><svg class="icon"><use href="#i-refresh"/></svg>Atualizar</button>
+        <div class="a-menu">
+          <button class="u-btn u-btn--gold a-btn-sm" type="button" id="exportar" aria-haspopup="true" aria-expanded="false"><svg class="icon"><use href="#i-download"/></svg>Exportar</button>
+          <div class="a-menu__list" id="exportar-menu" hidden>
+            <button type="button" data-export="xlsx">Excel completo (.xlsx)</button>
+            <button type="button" data-export="csv-avaliacoes">Avaliações (.csv)</button>
+            <button type="button" data-export="csv-personalizacoes">Personalizações (.csv)</button>
+            <button type="button" data-export="csv-turma">Turma e códigos (.csv)</button>
+          </div>
+        </div>
+        <button class="u-btn u-btn--ghost a-btn-sm" type="button" id="sair">Sair</button>
+      </div>
+    </header>
+    <nav class="a-tabs" role="tablist" aria-label="Seções do painel">
+      <button role="tab" type="button" data-aba="geral">Visão geral</button>
+      <button role="tab" type="button" data-aba="avaliacoes">Avaliações</button>
+      <button role="tab" type="button" data-aba="comentarios">Comentários</button>
+      <button role="tab" type="button" data-aba="comparar">Comparar</button>
+      <button role="tab" type="button" data-aba="personalizacoes">Personalizações</button>
+      <button role="tab" type="button" data-aba="uniformes">Uniformes</button>
+      <button role="tab" type="button" data-aba="simbolos">Símbolos</button>
+      <button role="tab" type="button" data-aba="turma">Turma</button>
+    </nav>
+    <main class="a-main" id="main" tabindex="-1"></main>
+  </div>
+
+  <!-- Edição de modelo -->
+  <dialog class="u-dialog u-dialog--wide a-modelo" id="modelo-dlg" aria-labelledby="modelo-titulo">
+    <form class="u-dialog__body" id="modelo-form" novalidate>
+      <h2 class="u-dialog__title" id="modelo-titulo">Modelo</h2>
+      <div class="a-grid2">
+        <label class="u-field">Categoria
+          <select name="categoria" required><option value="jaqueta">Jaqueta</option><option value="camiseta">Camiseta</option></select>
+        </label>
+        <label class="u-field">Código <input name="codigo" maxlength="12" placeholder="Ex.: J4"></label>
+      </div>
+      <label class="u-field">Nome do modelo <input name="nome" maxlength="60" required placeholder="Ex.: Jaqueta vinho e dourado"></label>
+      <label class="u-field">Descrição (opcional) <textarea name="descricao" rows="2" maxlength="300"></textarea></label>
+      <label class="a-check"><input type="checkbox" name="ativo" checked> Visível para os alunos</label>
+
+      <div class="a-imgs">
+        <div class="a-slot" data-slot="frente"><p class="a-slot__t">Frente *</p><div class="a-slot__img"></div><label class="u-btn u-btn--ghost a-btn-sm">Enviar imagem<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
+        <div class="a-slot" data-slot="costas"><p class="a-slot__t">Costas *</p><div class="a-slot__img"></div><label class="u-btn u-btn--ghost a-btn-sm">Enviar imagem<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
+      </div>
+      <div class="a-detalhes">
+        <p class="a-slot__t">Detalhes (até 6)</p>
+        <div class="a-detalhes__lista" id="detalhes"></div>
+        <label class="u-btn u-btn--ghost a-btn-sm">Adicionar detalhe<input type="file" accept="image/jpeg,image/png,image/webp" id="detalhe-add" hidden></label>
+      </div>
+
+      <details class="a-previa">
+        <summary>Posição do nome e do símbolo na prévia</summary>
+        <p class="a-hint">Marque onde fica o nome (nas costas) e o símbolo (no peito). A prévia dos alunos apaga essa área e escreve o nome e o símbolo escolhidos.</p>
+        <div class="a-previa__grid">
+          <div class="a-previa__col">
+            <p class="a-slot__t">Nome nas costas</p>
+            <div class="a-previa__img" id="pv-costas"><img alt=""><span class="a-box"></span></div>
+            <div class="a-sliders" data-box="nome"></div>
+          </div>
+          <div class="a-previa__col">
+            <p class="a-slot__t">Símbolo no peito</p>
+            <div class="a-previa__img" id="pv-frente"><img alt=""><span class="a-box"></span></div>
+            <div class="a-sliders" data-box="simbolo"></div>
+          </div>
+        </div>
+      </details>
+
+      <p class="u-error" id="modelo-erro" role="alert" hidden></p>
+      <div class="u-dialog__actions">
+        <button class="u-btn u-btn--ghost" type="button" data-close>Cancelar</button>
+        <button class="u-btn u-btn--gold" type="submit" id="modelo-salvar">Salvar modelo</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

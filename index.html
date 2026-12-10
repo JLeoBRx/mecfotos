@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mecatrônica 2025</title>
-  <meta name="description" content="Mecatrônica 2025 — uma jornada feita de projetos, desafios, amizades e histórias.">
-  <meta name="theme-color" content="#070606">
+  <title>MEC 3 — 2027 · Galeria e uniformes da turma</title>
+  <meta name="description" content="MEC 3 — 2027: a galeria de fotografias e vídeos da turma de Mecatrônica e a votação dos uniformes.">
+  <meta name="theme-color" content="#14070b">
   <meta name="color-scheme" content="dark">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Mecatrônica 2025">
-  <meta property="og:description" content="Algumas histórias merecem ser lembradas.">
+  <meta property="og:title" content="MEC 3 — 2027">
+  <meta property="og:description" content="Os melhores anos das nossas vidas.">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/css/style.css">
   <script>
@@ -49,6 +49,8 @@
     <symbol id="i-pause" viewBox="0 0 24 24"><path class="fill" d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></symbol>
     <symbol id="i-prev" viewBox="0 0 24 24"><path class="fill" d="M17.5 6v12L9 12zM6.5 6h1.6v12H6.5z"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path class="fill" d="M6.5 6v12L15 12zM15.9 6h1.6v12h-1.6z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-inf" viewBox="0 0 100 44"><path pathLength="1" d="M50 22c-8-11-15-17-24-17a17 17 0 0 0 0 34c9 0 16-6 24-17zm0 0c8 11 15 17 24 17a17 17 0 0 0 0-34c-9 0-16 6-24 17z"/></symbol>
   </svg>
 
@@ -66,10 +68,10 @@
 
     <div class="intro__content">
       <h2 class="lockup" id="intro-title">
-        <span class="lockup__word">Mecatrônica</span>
-        <span class="lockup__year">2025</span>
+        <span class="lockup__word">MEC 3</span>
+        <span class="lockup__year">2027</span>
       </h2>
-      <p class="intro__phrase">Algumas histórias merecem ser lembradas.</p>
+      <p class="intro__phrase">Os melhores anos das nossas vidas.</p>
       <div class="intro__actions">
         <button class="btn" id="enter" type="button">
           <span class="btn__label">Entrar na memória</span><span class="btn__line" aria-hidden="true"></span>
@@ -86,7 +88,7 @@
 
   <!-- ============ NAVEGAÇÃO ============ -->
   <header class="nav" id="nav">
-    <a class="nav__brand" href="#inicio" aria-label="Mecatrônica 2025 — início">Mecatrônica <span>2025</span></a>
+    <a class="nav__brand" href="#inicio" aria-label="MEC 3 — 2027, início">MEC 3 <span>2027</span></a>
     <button class="nav__toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-panel">
       <span class="nav__toggle-label">Menu</span>
       <span class="nav__toggle-icon" aria-hidden="true"><i></i><i></i></span>
@@ -98,6 +100,7 @@
         <li style="--i:2"><a class="nav__link" href="#fotos" data-section="fotos">Fotos</a></li>
         <li style="--i:3"><a class="nav__link" href="#videos" data-section="videos">Vídeos</a></li>
         <li style="--i:4"><a class="nav__link" href="#musica" data-music-open>Música</a></li>
+        <li style="--i:5"><a class="nav__link nav__link--cta" href="uniformes.html">Uniformes</a></li>
       </ul>
     </nav>
   </header>
@@ -114,8 +117,8 @@
       <div class="grain" aria-hidden="true"></div>
       <div class="hero__content">
         <h1 class="hero__title" id="hero-title">
-          <span class="line"><span class="line__inner">Mecatrônica</span></span>
-          <span class="line line--year"><span class="line__inner">2025</span></span>
+          <span class="line"><span class="line__inner">MEC 3</span></span>
+          <span class="line line--year"><span class="line__inner">2027</span></span>
         </h1>
         <p class="hero__sub" data-split>Uma jornada feita de projetos, desafios, amizades e histórias.</p>
       </div>
@@ -158,9 +161,29 @@
     <section class="gallery" id="fotos" aria-labelledby="fotos-title">
       <header class="section-head">
         <h2 class="display" id="fotos-title" data-reveal>Fotografias</h2>
-        <p class="meta gallery__meta" data-reveal="fade"><span id="photo-total">0</span> registros</p>
+        <p class="meta gallery__meta" data-reveal="fade"><span id="photo-total">0</span> registros · organizados por álbum</p>
       </header>
+      <div class="gallery-tools" data-reveal="fade">
+        <div class="albums" id="gallery-albums" role="group" aria-label="Álbuns"></div>
+        <div class="gallery-bar">
+          <label class="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+            <input type="search" id="gallery-search" placeholder="Buscar por nº, álbum ou formato" aria-label="Buscar fotografias" autocomplete="off" enterkeyhint="search">
+          </label>
+          <div class="seg" role="group" aria-label="Formato">
+            <button type="button" data-orient="" aria-pressed="true">Todas</button>
+            <button type="button" data-orient="L" aria-pressed="false">Horizontais</button>
+            <button type="button" data-orient="P" aria-pressed="false">Verticais</button>
+          </div>
+          <p class="gallery-status" id="gallery-status" aria-live="polite"></p>
+        </div>
+      </div>
       <div class="ed-grid" id="gallery-grid"></div>
+      <div class="gallery-empty" id="gallery-empty" hidden>
+        <p class="gallery-empty__title">Nenhuma fotografia encontrada</p>
+        <p class="gallery-empty__text">Tente outro número, outro álbum ou limpe a busca.</p>
+        <button class="btn" type="button" id="gallery-clear"><span class="btn__label">Limpar filtros</span><span class="btn__line" aria-hidden="true"></span></button>
+      </div>
       <noscript><p class="meta gallery__noscript">Ative o JavaScript para ver as fotografias.</p></noscript>
       <div class="gallery__more" id="gallery-more-wrap" hidden>
         <button class="btn" id="gallery-more" type="button">
@@ -244,8 +267,8 @@
         <p class="finale__line finale__line--2">Mas a história continua.</p>
         <div class="finale__end">
           <h2 class="lockup finale__lockup">
-            <span class="lockup__word">Mecatrônica</span>
-            <span class="lockup__year">2025</span>
+            <span class="lockup__word">MEC 3</span>
+            <span class="lockup__year">2027</span>
           </h2>
           <p class="finale__sub">Para nunca esquecer.</p>
           <button class="btn finale__replay" id="replay" type="button">
@@ -298,6 +321,10 @@
     </div>
     <div class="lightbox__top">
       <p class="lightbox__count" id="lightbox-count" aria-live="polite">1 / 1</p>
+      <p class="lightbox__caption" id="lightbox-caption"></p>
+      <a class="icon-btn lightbox__download" id="lightbox-download" href="#" download aria-label="Baixar fotografia original">
+        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+      </a>
       <button class="icon-btn" id="lightbox-close" type="button" aria-label="Fechar">
         <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
       </button>
@@ -314,6 +341,9 @@
   <div class="cinema" id="cinema" role="dialog" aria-modal="true" aria-labelledby="cinema-title" hidden>
     <div class="cinema__top">
       <p class="cinema__title" id="cinema-title"></p>
+      <a class="icon-btn cinema__download" id="cinema-download" href="#" download aria-label="Baixar vídeo">
+        <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>
+      </a>
       <button class="icon-btn" id="cinema-close" type="button" aria-label="Fechar vídeo">
         <svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>
       </button>

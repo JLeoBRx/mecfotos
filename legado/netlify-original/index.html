@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<!-- This site is hosted on Netlify. Anyone can build and deploy a site
+     like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=675b0f4c-a400-41a2-9a68-637fc4d577eb
+     Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
+
+<meta
+name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>
+Mecatrônica 2025
+</title>
+
+<!-- =========================================================
+     CSS
+========================================================= -->
+
+<link
+rel="stylesheet"
+href="style.css">
+
+<!-- =========================================================
+     FONTES
+========================================================= -->
+
+<link
+href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap"
+rel="stylesheet">
+
+</head>
+
+<body>
+
+<!-- =========================================================
+     GRAIN
+========================================================= -->
+
+<div class="film-grain"></div>
+
+<!-- =========================================================
+     LIGHT LEAK
+========================================================= -->
+
+<div class="light-leak"></div>
+
+<!-- =========================================================
+     LOADING
+========================================================= -->
+
+<div
+class="loading-screen"
+id="loadingScreen">
+
+<div class="loading-content">
+
+<!-- vídeo intro -->
+
+<video
+id="introVideo"
+autoplay
+muted
+playsinline>
+
+<source
+src="./public/projetor1.mp4"
+type="video/mp4">
+
+</video>
+
+<div class="loading-overlay"></div>
+
+<div class="projector-glow"></div>
+
+<h1>
+
+Mecatrônica 2025
+
+</h1>
+
+<p id="countdownText">
+
+Carregando em 5...
+
+</p>
+
+<div class="loading-bar">
+
+<div class="loading-fill"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- =========================================================
+     AUDIO
+========================================================= -->
+
+<audio id="bgMusic"></audio>
+
+<!-- =========================================================
+     BACKGROUND
+========================================================= -->
+
+<div class="background"></div>
+
+<div class="background-overlay"></div>
+
+<!-- =========================================================
+     CONTROLES
+========================================================= -->
+
+<div class="cinema-controls">
+
+<!-- música -->
+
+<div class="control-box">
+
+<label>
+
+🎵 Escolha a Música
+
+</label>
+
+<select id="musicSelector">
+
+<option value="0">
+
+Aquarela
+
+</option>
+
+<option value="1">
+
+Velha Infância
+
+</option>
+
+<option value="2">
+
+Pra Você Guardei o Amor
+
+</option>
+
+<option value="3">
+
+Trevo (Tu)
+
+</option>
+
+<option value="4">
+
+Partilhar
+
+</option>
+
+</select>
+
+</div>
+
+<!-- intro -->
+
+<div class="control-box">
+
+<label>
+
+📽 Intro do Projetor
+
+</label>
+
+<select id="introSelector">
+
+<option value="projetor1.mp4">
+
+Projetor Clássico
+
+</option>
+
+<option value="projetor2.mp4">
+
+Filme Antigo
+
+</option>
+
+<option value="projetor3.mp4">
+
+Cinema Nostalgia
+
+</option>
+
+</select>
+
+</div>
+
+</div>
+
+<!-- =========================================================
+     HERO
+========================================================= -->
+
+<section class="hero">
+
+<div class="hero-overlay"></div>
+
+<div class="hero-content">
+
+<span class="hero-mini">
+
+✦ MEMÓRIAS ETERNAS ✦
+
+</span>
+
+<h1>
+
+Mecatrônica 2025
+
+</h1>
+
+<p id="heroPhrase">
+
+Os melhores anos das nossas vidas.
+
+</p>
+
+<div class="hero-buttons">
+
+<button onclick="irFotos()">
+
+📸 Fotografias
+
+</button>
+
+<button onclick="irVideos()">
+
+🎬 Vídeos
+
+</button>
+
+</div>
+
+</div>
+
+<div class="scroll-indicator">
+
+↓ role para continuar ↓
+
+</div>
+
+</section>
+
+<!-- =========================================================
+     PLAYER
+========================================================= -->
+
+<div class="music-player">
+
+<div class="vinyl"></div>
+
+<div class="music-info">
+
+<span>
+
+NOW PLAYING
+
+</span>
+
+<p id="musicName">
+
+Velha Infância
+
+</p>
+
+<div class="music-bar">
+
+<div class="music-progress"></div>
+
+</div>
+
+</div>
+
+</div>
+
+<!-- =========================================================
+     CAROUSEL
+========================================================= -->
+
+<section class="carousel-section">
+
+<h2>
+
+Momentos Eternizados
+
+</h2>
+
+<div class="carousel-container">
+
+<div
+class="carousel-track"
+id="carouselTrack">
+
+</div>
+
+</div>
+
+</section>
+
+<!-- =========================================================
+     FOTOS
+========================================================= -->
+
+<section
+class="gallery-section"
+id="fotosSection">
+
+<h2 class="section-name">
+
+Dias Inesquecíveis
+
+</h2>
+
+<h3 class="separador">
+
+Fotografias Horizontais
+
+</h3>
+
+<div
+class="gallery"
+id="galleryLandscape">
+
+</div>
+
+<h3 class="separador">
+
+Fotografias Verticais
+
+</h3>
+
+<div
+class="gallery"
+id="galleryPortrait">
+
+</div>
+
+</section>
+
+<!-- =========================================================
+     VIDEOS
+========================================================= -->
+
+<section
+class="gallery-section"
+id="videosSection">
+
+<h2 class="section-name">
+
+Lembranças em Movimento
+
+</h2>
+
+<h3 class="separador">
+
+Vídeos Horizontais
+
+</h3>
+
+<div
+class="gallery"
+id="videosLandscape">
+
+</div>
+
+<h3 class="separador">
+
+Vídeos Verticais
+
+</h3>
+
+<div
+class="gallery"
+id="videosPortrait">
+
+</div>
+
+</section>
+
+<!-- =========================================================
+     DOWNLOAD
+========================================================= -->
+
+<section class="download-section">
+
+<h2>
+
+Guardar Todas as Memórias
+
+</h2>
+
+<p>
+
+Baixe todas as fotos e vídeos da turma.
+
+</p>
+
+<a
+href="./public/memorias.zip"
+download>
+
+⬇ Baixar Álbum Completo
+
+</a>
+
+</section>
+
+<!-- =========================================================
+     FOOTER
+========================================================= -->
+
+<footer class="footer">
+
+<p>
+
+Mecatrônica 2025 •
+Uma jornada inesquecível.
+
+</p>
+
+</footer>
+
+<!-- =========================================================
+     MODAL
+========================================================= -->
+
+<div
+class="modal"
+id="modal"
+onclick="fecharModal()">
+
+<div
+class="modal-content"
+onclick="event.stopPropagation()">
+
+<button
+class="close-btn"
+onclick="fecharModal()">
+
+✕
+
+</button>
+
+<img id="modalImage">
+
+<video
+id="modalVideo"
+controls>
+
+</video>
+
+<a
+id="downloadBtn"
+download>
+
+⬇ Baixar
+
+</a>
+
+</div>
+
+</div>
+
+<!-- =========================================================
+     SCRIPT
+========================================================= -->
+
+<script src="script.js"></script>
+
+</body>
+</html>
