@@ -39,6 +39,11 @@ async function api(req, res) {
     }
   }
   const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress;
+  // TEMPORÁRIO: diagnóstico dos cabeçalhos de IP no Render (inerte sem DIAG_IP_TOKEN).
+  if (process.env.DIAG_IP_TOKEN && req.headers['x-diag'] === process.env.DIAG_IP_TOKEN) {
+    const h = req.headers;
+    console.log('[mec3-diag]', JSON.stringify({ xff: h['x-forwarded-for'], tci: h['true-client-ip'], cfc: h['cf-connecting-ip'], xri: h['x-real-ip'], xfh: h['x-forwarded-host'], host: h.host, nomes: Object.keys(h) }));
+  }
   const resposta = await handle(new Request(`${proto}://${host}${req.url}`, { method: req.method, headers, body }), { ip });
   const saida = {};
   resposta.headers.forEach((valor, nome) => { saida[nome] = valor; });
