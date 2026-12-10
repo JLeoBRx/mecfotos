@@ -1,5 +1,6 @@
 # MEC 3 — 2027 no Render (Blueprint). Documenta a infraestrutura criada:
-#   mec3-2027      Static Site: galeria, uniformes e painel (CDN, sempre no ar)
+#   mec3-2027      Static Site: votação dos uniformes (página inicial) e painel /admin
+#                  (a galeria de fotos é outro site, no Netlify: netlify.toml)
 #   mec3-2027-api  Web Service: API dos uniformes e do painel (/api/*, via rewrite do site)
 #   mec3-2027-db   PostgreSQL: avaliações, turma, catálogo e imagens enviadas pelo painel
 # Segredos (ADMIN_PASSWORD) não ficam aqui: são definidos no painel do Render.
@@ -43,9 +44,11 @@ services:
     name: mec3-2027
     runtime: static
     branch: claude/mecatronica-2025-design-32qpdi
-    buildCommand: node tools/dist.mjs
+    buildCommand: node tools/dist.mjs uniformes
     staticPublishPath: ./dist
     autoDeployTrigger: commit
+    buildFilter:
+      paths: [uniformes.html, admin.html, robots.txt, assets/**, media/uniformes/**, tools/dist.mjs, render.yaml]
     envVars:
       - key: SKIP_INSTALL_DEPS
         value: "true"
@@ -53,9 +56,12 @@ services:
       - type: rewrite
         source: /api/*
         destination: https://mec3-2027-api.onrender.com/api/*
-      - type: rewrite
+      - type: redirect
         source: /uniformes
-        destination: /uniformes.html
+        destination: /
+      - type: redirect
+        source: /uniformes.html
+        destination: /
       - type: rewrite
         source: /admin
         destination: /admin.html
@@ -72,19 +78,7 @@ services:
       - path: /*
         name: Permissions-Policy
         value: camera=(), microphone=(), geolocation=()
-      # Mídias não mudam de conteúdo: o navegador reaproveita por 7 dias (economiza banda).
-      - path: /media/fotos/*
-        name: Cache-Control
-        value: public, max-age=604800
-      - path: /media/videos/*
-        name: Cache-Control
-        value: public, max-age=604800
-      - path: /media/musicas/*
-        name: Cache-Control
-        value: public, max-age=604800
-      - path: /media/_gerado/*
-        name: Cache-Control
-        value: public, max-age=604800
+      # Imagens dos modelos/símbolos e fontes: o navegador reaproveita por 7 dias.
       - path: /media/uniformes/*
         name: Cache-Control
         value: public, max-age=604800

@@ -1,7 +1,7 @@
 /* ==========================================================================
    MEC 3 — 2027 · API dos uniformes
-   Roda no Render (server/index.mjs, com PostgreSQL) ou como Netlify Function
-   (netlify/functions/api.mjs, com Netlify Blobs): catálogo, imagens enviadas
+   Roda no Render (server/index.mjs, com PostgreSQL; nos testes locais, com
+   Netlify Blobs emulado): catálogo, imagens enviadas
    pelo painel, lista da turma, respostas e ajustes. Nada aqui é lido pelo
    navegador sem passar por estas rotas; as do painel exigem a sessão de
    administrador, validada no servidor.

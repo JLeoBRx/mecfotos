@@ -2,11 +2,16 @@
 
 > Os melhores anos das nossas vidas.
 
-Site da turma com três partes:
+Dois sites separados, no mesmo repositório:
 
-- **Galeria** (`/`): introdução cinematográfica, álbuns por tema, busca, filtros, lightbox, vídeos, trilha e final.
-- **Uniformes** (`/uniformes`): cada aluno vê os modelos de frente e costas com zoom, avalia, personaliza (nome e símbolo) e envia uma única vez com o seu código individual.
-- **Painel** (`/admin`): área privada da comissão com estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
+| Site | Onde | Conteúdo |
+| ---- | ---- | -------- |
+| **Galeria** | Netlify — <https://lembrancasmecatronicas.netlify.app> | introdução cinematográfica, álbuns por tema, busca, filtros, lightbox, vídeos, trilha e final (`index.html`) |
+| **Uniformes** | Render — <https://mec3-2027.onrender.com> | votação dos modelos de camisetas e jaquetas (página inicial, `uniformes.html`) e o painel privado da comissão em `/admin` (`admin.html`) |
+
+Na votação, cada aluno vê os modelos de frente e costas com zoom, avalia, personaliza (nome e símbolo) e envia uma única vez com o seu código individual. O painel tem estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
+
+`node tools/dist.mjs galeria` e `node tools/dist.mjs uniformes` montam em `dist/` só os arquivos de cada site. Um site liga para o outro pelo menu.
 
 O front-end é HTML, CSS e JavaScript puro. A API (`server/`) é Node sem framework e grava em PostgreSQL. A versão original do Netlify está guardada em `legado/netlify-original/`.
 
@@ -71,7 +76,7 @@ Rode `npm run build` depois de editar o arquivo.
 
 ```bash
 npm install
-ADMIN_PASSWORD=uma-senha-local npm run dev     # site + API em http://localhost:8888
+ADMIN_PASSWORD=uma-senha-local npm run dev     # os dois sites + API em http://localhost:8888 (uniformes em /uniformes)
 npm test                                       # testes da API
 ```
 
@@ -79,15 +84,21 @@ Sem `DATABASE_URL`, os dados ficam num banco local temporário (emulação do Ne
 
 - **Pré-visualização do layout:** `index.html?demo` preenche a página com imagens abstratas de demonstração, útil para ver galeria, lightbox e vídeos antes de ter as mídias. Nada disso aparece no site normal.
 
-## Publicação (Render)
+## Publicação
 
-Endereço: **<https://mec3-2027.onrender.com>** (uniformes em `/uniformes`, painel em `/admin`).
+### Galeria (Netlify)
+
+`netlify.toml` publica só a galeria (`node tools/dist.mjs galeria`) e manda `/uniformes` e `/admin` para o site do Render. O site que está hoje no Netlify é a versão original (cópia em `legado/netlify-original/`); para publicar esta galeria lá, conecte este repositório ao site no Netlify (*Site configuration → Build & deploy → Link repository*), escolhendo esta branch.
+
+### Uniformes e painel (Render)
+
+Endereço: **<https://mec3-2027.onrender.com>** (painel em `/admin`).
 
 `render.yaml` descreve os três serviços, todos com deploy automático a cada commit na branch publicada:
 
 | Serviço          | Tipo           | Função |
 | ---------------- | -------------- | ------ |
-| `mec3-2027`      | Static Site    | Galeria, uniformes e painel (CDN). Build: `node tools/dist.mjs` → `dist/`. Encaminha `/api/*` para a API. |
+| `mec3-2027`      | Static Site    | Votação e painel (CDN). Build: `node tools/dist.mjs uniformes` → `dist/`. Encaminha `/api/*` para a API. |
 | `mec3-2027-api`  | Web Service    | API (`node server/index.mjs`), health check em `/api/saude`. |
 | `mec3-2027-db`   | PostgreSQL     | Avaliações, turma, catálogo e imagens enviadas pelo painel (tabela `mec3_kv`). |
 
@@ -95,16 +106,14 @@ Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`,
 
 No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depois disso leva até um minuto, e as páginas avisam "Conectando ao servidor…". O site em si não dorme.
 
-**Domínio próprio:** em *mec3-2027 → Settings → Custom Domains*, adicione o domínio e crie no DNS o registro que o Render indicar (CNAME para `mec3-2027.onrender.com`). Só depois de o domínio responder pelo Render, remova-o do Netlify.
+**Domínio próprio (opcional):** em *mec3-2027 → Settings → Custom Domains*, adicione o domínio (ex.: um subdomínio só para a votação) e crie no DNS o registro que o Render indicar (CNAME para `mec3-2027.onrender.com`).
 
-**Limites do plano gratuito (compartilhados com os outros serviços da conta):** 5 GB de banda por mês e 750 horas de serviço web. O PostgreSQL gratuito expira 30 dias após a criação; antes disso, mude para um plano pago em *mec3-2027-db* ou exporte os dados pelo painel (CSV/Excel).
-
-`netlify.toml` e `netlify/functions/` mantêm a publicação no Netlify funcionando (Functions + Blobs) até a migração ser validada.
+**Limites do plano gratuito (compartilhados com os outros serviços da conta):** 5 GB de banda por mês (este site tem cerca de 1,4 MB) e 750 horas de serviço web. O PostgreSQL gratuito expira 30 dias após a criação; antes disso, mude para um plano pago em *mec3-2027-db* ou exporte os dados pelo painel (CSV/Excel).
 
 ## Votação dos uniformes
 
 1. No painel, aba **Turma**, cole a lista de nomes: cada aluno recebe um código individual (ex.: `K7MP-2QXA`). Entregue os códigos em particular.
-2. O aluno abre `/uniformes`, vê os modelos sem precisar de código e, para votar, informa o código. Avaliar todos os modelos é opcional; a personalização só aparece em "Gostei" ou "Gostei parcialmente".
+2. O aluno abre o site dos uniformes, vê os modelos sem precisar de código e, para votar, informa o código. Avaliar todos os modelos é opcional; a personalização só aparece em "Gostei" ou "Gostei parcialmente".
 3. Antes de enviar há uma revisão. Cada código envia uma vez só; o rascunho fica salvo no aparelho até o envio.
 4. As respostas só podem ser lidas no painel, com sessão válida. Os alunos nunca veem respostas de outros.
 
@@ -143,13 +152,12 @@ assets/fonts/                                Cormorant Garamond, Inter e Cinzel 
 media/                                       mídias, manifest.js e _gerado/ (gerados), categorias.json
 media/uniformes/                             fotos iniciais dos modelos e os 7 símbolos
 server/app.mjs                               API (rotas, validação, autenticação)
-server/storage.mjs                           PostgreSQL ou Netlify Blobs
+server/storage.mjs                           PostgreSQL (ou Netlify Blobs local, nos testes)
 server/index.mjs · server/http.mjs           servidor Node (Render) e adaptador HTTP
 server/seed.mjs                              catálogo inicial (modelos e símbolos)
-netlify/functions/api.mjs                    a mesma API como Netlify Function
 tests/api.test.mjs                           testes da API
-tools/build.mjs · tools/dist.mjs             manifesto/otimização e pacote do site (dist/)
+tools/build.mjs · tools/dist.mjs             manifesto/otimização e pacote de cada site (dist/)
 tools/dev-server.mjs                         servidor local
-render.yaml · netlify.toml                   publicação
+render.yaml · netlify.toml                   publicação (uniformes no Render, galeria no Netlify)
 legado/netlify-original/                     cópia do site original
 ```

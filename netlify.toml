@@ -1,25 +1,30 @@
-# Site estático (pré-gerado) + uma Netlify Function para a votação dos uniformes.
-# Variável obrigatória na Netlify (Site configuration → Environment variables):
-#   ADMIN_PASSWORD  senha do painel /admin (não fica no código)
-# Opcional: SESSION_SECRET (assinatura das sessões; sem ela, deriva da senha)
+# Galeria (site estático): node tools/dist.mjs galeria → dist/
+# A votação dos uniformes e o painel ficam em outro site, no Render:
+# https://mec3-2027.onrender.com
 
 [build]
-  command = "node tools/dist.mjs"
+  command = "node tools/dist.mjs galeria"
   publish = "dist"
-
-[functions]
-  directory = "netlify/functions"
-  node_bundler = "esbuild"
 
 [[redirects]]
   from = "/uniformes"
-  to = "/uniformes.html"
-  status = 200
+  to = "https://mec3-2027.onrender.com/"
+  status = 301
+
+[[redirects]]
+  from = "/uniformes.html"
+  to = "https://mec3-2027.onrender.com/"
+  status = 301
 
 [[redirects]]
   from = "/admin"
-  to = "/admin.html"
-  status = 200
+  to = "https://mec3-2027.onrender.com/admin"
+  status = 301
+
+[[redirects]]
+  from = "/admin.html"
+  to = "https://mec3-2027.onrender.com/admin"
+  status = 301
 
 [[headers]]
   for = "/*"
@@ -28,9 +33,3 @@
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-
-[[headers]]
-  for = "/admin.html"
-  [headers.values]
-    X-Robots-Tag = "noindex, nofollow"
-    Cache-Control = "no-store"
