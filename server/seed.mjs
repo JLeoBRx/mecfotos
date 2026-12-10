@@ -178,12 +178,12 @@ export const MODELOS_INICIAIS = [
     "ativo": true,
     "ordem": 4,
     "frente": {
-      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-frente.webp",
+      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-v2-frente.webp",
       "w": 768,
       "h": 1024
     },
     "costas": {
-      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-costas.webp",
+      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-v2-costas.webp",
       "w": 768,
       "h": 1024
     },
