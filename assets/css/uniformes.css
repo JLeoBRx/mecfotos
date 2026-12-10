@@ -274,7 +274,7 @@ canvas.u-zoom__img { display: block; }
   .u-tab { flex: 1; padding: 0 10px; }
   .u-bar { padding-left: 16px; gap: 10px; }
   .u-bar .u-btn { padding: 0 16px; }
-  .u-review li { grid-template-columns: 52px 1fr; }
+  .u-review:not(.u-review--compact) li { grid-template-columns: 52px 1fr; }
   .u-review li > .u-btn { grid-column: 1 / -1; }
   .u-review img { width: 52px; height: 66px; }
 }
