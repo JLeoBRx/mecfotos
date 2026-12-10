@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Monta a pasta dist/ de um dos dois sites, só com o que o navegador precisa:
 //   node tools/dist.mjs galeria     galeria de fotos e vídeos (Netlify)
-//   node tools/dist.mjs uniformes   votação dos uniformes + painel (Render); a página
-//                                   dos uniformes vira a inicial (index.html)
+//   node tools/dist.mjs uniformes   votação dos uniformes (Render); vira a página inicial
+//   node tools/dist.mjs admin       painel da comissão (Render, outro endereço); idem
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +18,13 @@ const SITES = {
       'assets/css/admin.css', 'assets/js/uniformes.js', 'assets/js/admin.js', 'assets/js/xlsx.js'],
   },
   uniformes: {
-    itens: { 'index.html': 'uniformes.html', 'admin.html': 'admin.html', 'robots.txt': 'robots.txt',
-      assets: 'assets', 'media/uniformes': 'media/uniformes' },
-    fora: ['assets/js/main.js'],
+    itens: { 'index.html': 'uniformes.html', 'robots.txt': 'robots.txt', assets: 'assets', 'media/uniformes': 'media/uniformes' },
+    fora: ['assets/js/main.js', 'assets/js/admin.js', 'assets/js/xlsx.js', 'assets/css/admin.css'],
+  },
+  admin: {
+    itens: { 'index.html': 'admin.html', assets: 'assets', 'media/uniformes': 'media/uniformes' },
+    fora: ['assets/js/main.js', 'assets/js/uniformes.js'],
+    gerados: { 'robots.txt': 'User-agent: *\nDisallow: /\n' },
   },
 };
 
@@ -46,4 +50,5 @@ for (const [destino, origem] of Object.entries(site.itens)) {
     filter: (src) => !path.basename(src).startsWith('.') && !fora.has(src),
   });
 }
+for (const [destino, conteudo] of Object.entries(site.gerados || {})) await fs.writeFile(path.join(DIST, destino), conteudo);
 console.log(`dist/ pronto (${nome}).`);

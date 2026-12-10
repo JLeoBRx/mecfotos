@@ -288,10 +288,16 @@ function cookieSessao(valor, url, maxAge) {
   const seguro = url.protocol === 'https:' ? '; Secure' : '';
   return `${COOKIE}=${valor}; Path=/api; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${seguro}`;
 }
-async function senhaConfere(tentativa) {
+/** Confere usuário (ADMIN_USER, sem diferenciar maiúsculas) e senha (ADMIN_PASSWORD) em
+    tempo constante, sem revelar qual dos dois está errado. Sem ADMIN_USER, vale só a senha. */
+async function credenciaisConferem(usuario, tentativa) {
   const senha = process.env.ADMIN_PASSWORD || '';
   if (!senha) return false;
-  return iguais(await hmac('mec3-comparacao', String(tentativa || '')), await hmac('mec3-comparacao', senha));
+  const esperado = (process.env.ADMIN_USER || '').trim().toLowerCase();
+  const senhaOk = iguais(await hmac('mec3-comparacao', String(tentativa || '')), await hmac('mec3-comparacao', senha));
+  const usuarioOk = !esperado || iguais(
+    await hmac('mec3-usuario', String(usuario || '').trim().toLowerCase()), await hmac('mec3-usuario', esperado));
+  return senhaOk && usuarioOk;
 }
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -388,8 +394,8 @@ async function rotasAdmin(req, ctx, partes, metodo, url) {
   if (recurso === 'login' && metodo === 'POST') {
     if (!process.env.ADMIN_PASSWORD) falha(503, 'O painel ainda não foi configurado: defina ADMIN_PASSWORD na hospedagem.');
     await limitar(req, ctx, 'login', 10, 15);
-    const { senha } = await lerJSON(req);
-    if (!(await senhaConfere(senha))) falha(401, 'Senha incorreta.');
+    const { usuario, senha } = await lerJSON(req);
+    if (!(await credenciaisConferem(usuario, senha))) falha(401, 'Usuário ou senha incorretos.');
     return json({ ok: true }, 200, { 'set-cookie': cookieSessao(await criarToken(), url, SESSAO_MS / 1000) });
   }
   if (recurso === 'logout' && metodo === 'POST') {

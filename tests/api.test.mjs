@@ -10,6 +10,7 @@ import { BlobsServer } from '@netlify/blobs/server';
 import { setEnvironmentContext } from '@netlify/blobs';
 
 process.env.ADMIN_PASSWORD = 'senha-de-teste';
+process.env.ADMIN_USER = 'comissao';
 const PG = process.env.TEST_DATABASE_URL;
 if (PG) process.env.DATABASE_URL = PG;
 const { handle } = await import('../server/app.mjs');
@@ -76,10 +77,12 @@ test('catálogo público traz os modelos e os sete símbolos iniciais', async ()
 
 test('painel exige sessão válida no servidor', async () => {
   assert.equal((await call('GET', '/api/admin/dados', { comCookie: false })).status, 401);
-  assert.equal((await call('POST', '/api/admin/login', { body: { senha: 'errada' } })).status, 401);
+  assert.equal((await call('POST', '/api/admin/login', { body: { usuario: 'comissao', senha: 'errada' } })).status, 401);
+  assert.equal((await call('POST', '/api/admin/login', { body: { usuario: 'outro', senha: 'senha-de-teste' } })).status, 401);
+  assert.equal((await call('POST', '/api/admin/login', { body: { senha: 'senha-de-teste' } })).status, 401);
   const forjado = 'eyJleHAiOjk5OTk5OTk5OTk5OTl9.assinatura-falsa';
   assert.equal((await call('GET', '/api/admin/dados', { headers: { cookie: `mec3_admin=${forjado}` }, comCookie: false })).status, 401);
-  const ok = await call('POST', '/api/admin/login', { body: { senha: 'senha-de-teste' } });
+  const ok = await call('POST', '/api/admin/login', { body: { usuario: ' Comissao ', senha: 'senha-de-teste' } });
   assert.equal(ok.status, 200);
   const sc = ok.headers.get('set-cookie');
   assert.match(sc, /HttpOnly/);

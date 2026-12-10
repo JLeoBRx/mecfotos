@@ -72,14 +72,14 @@
     const erro = $('#login-erro');
     erro.hidden = !msg;
     erro.textContent = msg || '';
-    $('#senha').focus();
+    ($('#usuario').value ? $('#senha') : $('#usuario')).focus();
   }
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const botao = $('#login-btn');
     botao.disabled = true;
     try {
-      await api('login', { metodo: 'POST', corpo: { senha: $('#senha').value } });
+      await api('login', { metodo: 'POST', corpo: { usuario: $('#usuario').value.trim(), senha: $('#senha').value } });
       $('#senha').value = '';
       $('#login-view').hidden = true;
       $('#app').hidden = false;

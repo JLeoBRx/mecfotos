@@ -7,11 +7,12 @@ Dois sites separados, no mesmo repositório:
 | Site | Onde | Conteúdo |
 | ---- | ---- | -------- |
 | **Galeria** | Netlify — <https://lembrancasmecatronicas.netlify.app> | introdução cinematográfica, álbuns por tema, busca, filtros, lightbox, vídeos, trilha e final (`index.html`) |
-| **Uniformes** | Render — <https://mec3-2027.onrender.com> | votação dos modelos de camisetas e jaquetas (página inicial, `uniformes.html`) e o painel privado da comissão em `/admin` (`admin.html`) |
+| **Uniformes** | Render — <https://mec3-2027.onrender.com> | votação dos modelos de camisetas e jaquetas (`uniformes.html`) |
+| **Painel (adm)** | Render — <https://mec3-2027-adm.onrender.com> | painel privado da comissão, com login por usuário e senha (`admin.html`) |
 
 Na votação, cada aluno vê os modelos de frente e costas com zoom, avalia, personaliza (nome e símbolo) e envia uma única vez com o seu código individual. O painel tem estatísticas, comentários, comparação, personalizações, cadastro de modelos e símbolos, turma/códigos e exportação CSV/Excel.
 
-`node tools/dist.mjs galeria` e `node tools/dist.mjs uniformes` montam em `dist/` só os arquivos de cada site. Um site liga para o outro pelo menu.
+`node tools/dist.mjs galeria | uniformes | admin` monta em `dist/` só os arquivos de cada site. A galeria e a votação ligam uma para a outra pelo menu.
 
 O front-end é HTML, CSS e JavaScript puro. A API (`server/`) é Node sem framework e grava em PostgreSQL. A versão original do Netlify está guardada em `legado/netlify-original/`.
 
@@ -76,7 +77,8 @@ Rode `npm run build` depois de editar o arquivo.
 
 ```bash
 npm install
-ADMIN_PASSWORD=uma-senha-local npm run dev     # os dois sites + API em http://localhost:8888 (uniformes em /uniformes)
+ADMIN_USER=comissao ADMIN_PASSWORD=uma-senha-local npm run dev
+                     # galeria em http://localhost:8888, votação em /uniformes, painel em /admin
 npm test                                       # testes da API
 ```
 
@@ -92,17 +94,18 @@ Sem `DATABASE_URL`, os dados ficam num banco local temporário (emulação do Ne
 
 ### Uniformes e painel (Render)
 
-Endereço: **<https://mec3-2027.onrender.com>** (painel em `/admin`).
+Votação: **<https://mec3-2027.onrender.com>** · Painel: **<https://mec3-2027-adm.onrender.com>** (o antigo `/admin` da votação redireciona para ele).
 
 `render.yaml` descreve os três serviços, todos com deploy automático a cada commit na branch publicada:
 
 | Serviço          | Tipo           | Função |
 | ---------------- | -------------- | ------ |
-| `mec3-2027`      | Static Site    | Votação e painel (CDN). Build: `node tools/dist.mjs uniformes` → `dist/`. Encaminha `/api/*` para a API. |
+| `mec3-2027`      | Static Site    | Votação (CDN). Build: `node tools/dist.mjs uniformes` → `dist/`. Encaminha `/api/*` para a API. |
+| `mec3-2027-adm`  | Static Site    | Painel. Build: `node tools/dist.mjs admin` → `dist/`. Encaminha `/api/*` para a API. Não é indexado por buscadores. |
 | `mec3-2027-api`  | Web Service    | API (`node server/index.mjs`), health check em `/api/saude`. |
 | `mec3-2027-db`   | PostgreSQL     | Avaliações, turma, catálogo e imagens enviadas pelo painel (tabela `mec3_kv`). |
 
-Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`, `ADMIN_PASSWORD` (senha do painel), `SESSION_SECRET` e `ALLOWED_ORIGINS` (endereço do site). Para trocar a senha do painel, altere `ADMIN_PASSWORD` em *mec3-2027-api → Environment*; as sessões abertas expiram em até 8 horas.
+Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`, `ADMIN_USER` e `ADMIN_PASSWORD` (usuário e senha do painel), `SESSION_SECRET` e `ALLOWED_ORIGINS` (endereços dos sites). Para trocar o usuário ou a senha, altere a variável em *mec3-2027-api → Environment* e salve (o serviço reinicia); as sessões abertas expiram em até 8 horas.
 
 No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depois disso leva até um minuto, e as páginas avisam "Conectando ao servidor…". O site em si não dorme.
 

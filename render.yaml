@@ -1,9 +1,10 @@
 # MEC 3 — 2027 no Render (Blueprint). Documenta a infraestrutura criada:
-#   mec3-2027      Static Site: votação dos uniformes (página inicial) e painel /admin
-#                  (a galeria de fotos é outro site, no Netlify: netlify.toml)
-#   mec3-2027-api  Web Service: API dos uniformes e do painel (/api/*, via rewrite do site)
+#   mec3-2027      Static Site: votação dos uniformes (a galeria de fotos fica no Netlify)
+#   mec3-2027-adm  Static Site: painel da comissão (login com usuário e senha)
+#   mec3-2027-api  Web Service: API dos dois sites (/api/*, via rewrite de cada site)
 #   mec3-2027-db   PostgreSQL: avaliações, turma, catálogo e imagens enviadas pelo painel
-# Segredos (ADMIN_PASSWORD) não ficam aqui: são definidos no painel do Render.
+# Usuário e senha do painel (ADMIN_USER, ADMIN_PASSWORD) não ficam aqui: são definidos
+# no painel do Render, em mec3-2027-api → Environment.
 
 databases:
   - name: mec3-2027-db
@@ -33,12 +34,14 @@ services:
         fromDatabase:
           name: mec3-2027-db
           property: connectionString
+      - key: ADMIN_USER
+        sync: false
       - key: ADMIN_PASSWORD
         sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: ALLOWED_ORIGINS
-        value: https://mec3-2027.onrender.com
+        value: https://mec3-2027.onrender.com,https://mec3-2027-adm.onrender.com
 
   - type: web
     name: mec3-2027
@@ -48,7 +51,7 @@ services:
     staticPublishPath: ./dist
     autoDeployTrigger: commit
     buildFilter:
-      paths: [uniformes.html, admin.html, robots.txt, assets/**, media/uniformes/**, tools/dist.mjs, render.yaml]
+      paths: [uniformes.html, robots.txt, assets/**, media/uniformes/**, tools/dist.mjs, render.yaml]
     envVars:
       - key: SKIP_INSTALL_DEPS
         value: "true"
@@ -62,9 +65,13 @@ services:
       - type: redirect
         source: /uniformes.html
         destination: /
-      - type: rewrite
+      # o painel mudou de endereço
+      - type: redirect
         source: /admin
-        destination: /admin.html
+        destination: https://mec3-2027-adm.onrender.com/
+      - type: redirect
+        source: /admin.html
+        destination: https://mec3-2027-adm.onrender.com/
     headers:
       - path: /*
         name: X-Content-Type-Options
@@ -85,9 +92,42 @@ services:
       - path: /assets/fonts/*
         name: Cache-Control
         value: public, max-age=604800
-      - path: /admin*
+
+  - type: web
+    name: mec3-2027-adm
+    runtime: static
+    branch: claude/mecatronica-2025-design-32qpdi
+    buildCommand: node tools/dist.mjs admin
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [admin.html, assets/**, media/uniformes/**, tools/dist.mjs, render.yaml]
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://mec3-2027-api.onrender.com/api/*
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: same-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /*
         name: X-Robots-Tag
         value: noindex, nofollow
-      - path: /admin*
+      - path: /
+        name: Cache-Control
+        value: no-store
+      - path: /index.html
         name: Cache-Control
         value: no-store
