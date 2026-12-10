@@ -261,7 +261,7 @@ canvas.u-zoom__img { display: block; }
 
 /* ---------------------------------------------------------- responsivo */
 @media (max-width: 860px) {
-  .u-viewer[open] { grid-template-columns: 1fr; grid-template-rows: 58dvh auto; overflow-y: auto; }
+  .u-viewer[open] { grid-template-columns: minmax(0, 1fr); grid-template-rows: 58dvh auto; overflow-y: auto; }
   .u-viewer__stage { height: 58dvh; }
   .u-viewer__panel { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
   .u-zoom { inset: 12px; }
