@@ -40,6 +40,10 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: DRIVE_BACKUP_URL     # endereço do Apps Script (tools/copia-drive.gs) que grava a cópia no Google Drive
+        sync: false
+      - key: DRIVE_BACKUP_TOKEN   # segredo aleatório; o script guarda o primeiro que receber
+        sync: false
       - key: ALLOWED_ORIGINS
         value: https://mec3-2027.onrender.com,https://mec3-2027-adm.onrender.com
 

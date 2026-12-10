@@ -201,7 +201,35 @@
       h('div', { class: 'a-section' },
         h('label', { class: 'a-switch' }, sw, h('i'), ajustes.votacaoAberta ? 'Votação aberta para os alunos' : 'Votação encerrada (alunos não podem enviar)')),
       h('div', { class: 'a-section' }, h('h3', { text: 'Aprovação e rejeição por modelo' }), graficoAprovacao(est)),
+      secaoCopia(),
     ];
+  }
+
+  /** Situação da cópia automática da votação no Google Drive. */
+  function secaoCopia() {
+    const c = S.dados.copiaDrive || { configurada: false };
+    const titulo = h('h3', { text: 'Cópia no Google Drive' });
+    if (!c.configurada) return h('div', { class: 'a-section a-copia' }, titulo, h('p', { text: 'Ainda não configurada.' }));
+    const ok = c.ultimaOk;
+    const t = c.ultimaTentativa;
+    const botao = h('button', { class: 'u-btn u-btn--ghost a-btn-sm', type: 'button' }, 'Fazer cópia agora');
+    botao.addEventListener('click', async () => {
+      botao.disabled = true;
+      botao.textContent = 'Enviando…';
+      try {
+        S.dados.copiaDrive = await api('copia-drive', { metodo: 'POST' });
+        render();
+      } catch (e) {
+        falhou(e);
+        botao.disabled = false;
+        botao.textContent = 'Fazer cópia agora';
+      }
+    });
+    const link = (href, rotulo) => (href ? h('a', { class: 'u-btn u-btn--gold a-btn-sm', href, target: '_blank', rel: 'noopener noreferrer' }, rotulo) : null);
+    return h('div', { class: 'a-section a-copia' }, titulo,
+      h('p', { text: ok ? `Última cópia: ${dataHora(ok.quando)} · ${plural(ok.respostas, 'resposta', 'respostas')} · ${plural(ok.alunos, 'aluno', 'alunos')}. Cada resposta nova é copiada sozinha.` : 'Nenhuma cópia feita ainda.' }),
+      t && !t.ok ? h('p', { class: 'is-erro', text: `A última tentativa (${dataHora(t.quando)}) falhou: ${t.erro} O sistema tenta de novo sozinho.` }) : null,
+      h('div', { class: 'a-copia__acoes' }, botao, link(ok && ok.planilha, 'Abrir planilha'), link(ok && ok.pasta, 'Abrir pasta')));
   }
 
   /* ----------------------------------------------------------- avaliações */

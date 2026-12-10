@@ -221,3 +221,62 @@ test('IP do cliente no Render não pode ser forjado', async () => {
   // Desenvolvimento local (sem Cloudflare).
   assert.equal(ipCliente({}, '127.0.0.1'), '127.0.0.1');
 });
+
+test('cópia no Google Drive: manda planilha e dados completos, a cada resposta, e registra falhas', async () => {
+  const http = await import('node:http');
+  const recebidos = [];
+  let resposta = () => ({ ok: true, planilha: 'https://docs.google.com/spreadsheets/d/abc/edit', pasta: 'https://drive.google.com/drive/folders/xyz' });
+  const google = http.createServer((req, res) => {
+    let corpo = '';
+    req.on('data', (c) => { corpo += c; });
+    req.on('end', () => {
+      recebidos.push(JSON.parse(corpo));
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(resposta()));
+    });
+  });
+  await new Promise((ok) => { google.listen(0, '127.0.0.1', ok); });
+  const esperar = async (cond) => {
+    for (let i = 0; i < 100 && !cond(); i += 1) await new Promise((ok) => { setTimeout(ok, 30); });
+    assert.ok(cond(), 'a cópia não chegou');
+  };
+  assert.equal((await call('POST', '/api/admin/copia-drive', { headers: adm })).status, 503, 'sem configuração, avisa');
+  process.env.DRIVE_BACKUP_URL = `http://127.0.0.1:${google.address().port}/exec`;
+  process.env.DRIVE_BACKUP_TOKEN = 'k'.repeat(48);
+  process.env.DRIVE_BACKUP_ESPERA_MS = '20';
+  try {
+    const s = await call('POST', '/api/admin/copia-drive', { headers: adm });
+    assert.equal(s.status, 200);
+    assert.equal(s.data.ultimaTentativa.ok, true);
+    assert.equal(s.data.ultimaOk.planilha, 'https://docs.google.com/spreadsheets/d/abc/edit');
+    const ultimo = recebidos.at(-1);
+    assert.equal(ultimo.token, 'k'.repeat(48));
+    assert.deepEqual(Object.keys(ultimo.abas), ['Resumo', 'Avaliações', 'Alunos', 'Sobre']);
+    assert.equal(ultimo.copia.respostas.length, s.data.ultimaOk.respostas);
+    assert.equal(ultimo.abas['Avaliações'].length - 1, ultimo.copia.respostas.reduce((n, r) => n + r.avaliacoes.length, 0));
+    assert.ok(ultimo.copia.alunos.every((a) => a.codigo), 'o JSON guarda tudo para restaurar');
+
+    // Resposta nova vai sozinha para o Drive; texto que viraria fórmula chega protegido.
+    const antes = recebidos.length;
+    const { criados } = (await call('POST', '/api/admin/alunos', { body: { nomes: ['Aluno da Cópia'] }, headers: adm })).data;
+    const r = await call('POST', '/api/respostas', { body: { codigo: criados[0].codigo, avaliacoes: [{ modeloId: 'jaqueta-preta-vinho', opiniao: 'gostei', gostou: '=HYPERLINK("http://x")' }] } });
+    assert.equal(r.status, 201);
+    await esperar(() => recebidos.length > antes && recebidos.at(-1).copia.respostas.some((x) => x.aluno === 'Aluno da Cópia'));
+    const linha = recebidos.at(-1).abas['Avaliações'].find((l) => l[0] === 'Aluno da Cópia');
+    assert.equal(linha[5], `'=HYPERLINK("http://x")`);
+
+    // Google recusou: a falha fica registrada e a última cópia boa continua valendo.
+    resposta = () => ({ ok: false, erro: 'Chave não confere.' });
+    const f = await call('POST', '/api/admin/copia-drive', { headers: adm });
+    assert.equal(f.data.ultimaTentativa.ok, false);
+    assert.match(f.data.ultimaTentativa.erro, /Chave não confere/);
+    assert.ok(f.data.ultimaOk);
+    const painel = await call('GET', '/api/admin/dados');
+    assert.equal(painel.data.copiaDrive.configurada, true);
+    assert.equal(painel.data.copiaDrive.ultimaTentativa.ok, false);
+  } finally {
+    delete process.env.DRIVE_BACKUP_URL;
+    delete process.env.DRIVE_BACKUP_TOKEN;
+    google.close();
+  }
+});

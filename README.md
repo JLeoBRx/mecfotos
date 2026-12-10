@@ -107,6 +107,12 @@ Votação: **<https://mec3-2027.onrender.com>** · Painel: **<https://mec3-2027-
 
 Variáveis da API (definidas no painel do Render, nunca no Git): `DATABASE_URL`, `ADMIN_USER` e `ADMIN_PASSWORD` (usuário e senha do painel), `SESSION_SECRET` e `ALLOWED_ORIGINS` (endereços dos sites). Para trocar o usuário ou a senha, altere a variável em *mec3-2027-api → Environment* e salve (o serviço reinicia); as sessões abertas expiram em até 8 horas.
 
+### Cópia automática no Google Drive
+
+A cada resposta enviada (e a cada alteração feita pelo painel), a API manda um retrato completo da votação para um Google Apps Script publicado na conta Google da comissão. O script grava, numa pasta do Drive, a planilha *Votação dos uniformes — MEC 3 · 2027* (abas Resumo, Avaliações, Alunos e Sobre) e um arquivo `votacao-AAAA-MM-DD.json` por dia, com todos os dados (serve para restaurar a votação num banco novo). Se o Google falhar, a API tenta de novo em 1, 5 e 15 minutos e sempre que o painel é aberto; a *Visão geral* do painel mostra a última cópia e tem o botão **Fazer cópia agora**.
+
+Configuração (uma vez): siga as instruções no topo de [`tools/copia-drive.gs`](tools/copia-drive.gs) para publicar o script como *App da Web* e defina na API `DRIVE_BACKUP_URL` (o endereço que termina em `/exec`) e `DRIVE_BACKUP_TOKEN` (um segredo aleatório, que o script guarda no primeiro envio).
+
 No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depois disso leva até um minuto, e as páginas avisam "Conectando ao servidor…". O site em si não dorme.
 
 **Domínio próprio (opcional):** em *mec3-2027 → Settings → Custom Domains*, adicione o domínio (ex.: um subdomínio só para a votação) e crie no DNS o registro que o Render indicar (CNAME para `mec3-2027.onrender.com`).

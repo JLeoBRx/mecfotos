@@ -188,3 +188,8 @@
   .a-page body { background: #fff; }
   .a-table td, .a-table th { color: #000; background: #fff; }
 }
+
+/* Cópia no Google Drive (visão geral) */
+.a-copia p { margin: 0 0 12px; font: 400 0.9rem/1.5 var(--sans); color: var(--mute); }
+.a-copia p.is-erro { color: #f2a7a7; }
+.a-copia__acoes { display: flex; flex-wrap: wrap; gap: 10px; }

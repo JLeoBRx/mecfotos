@@ -2,12 +2,14 @@
    MEC 3 — 2027 · API dos uniformes
    Roda no Render (server/index.mjs, com PostgreSQL; nos testes locais, com
    Netlify Blobs emulado): catálogo, imagens enviadas
-   pelo painel, lista da turma, respostas e ajustes. Nada aqui é lido pelo
+   pelo painel, lista da turma, respostas e ajustes, com cópia automática
+   no Google Drive (server/copia.mjs). Nada aqui é lido pelo
    navegador sem passar por estas rotas; as do painel exigem a sessão de
    administrador, validada no servidor.
    ========================================================================== */
 import { store, verificarBanco } from './storage.mjs';
 import { MODELOS_INICIAIS, SIMBOLOS_INICIAIS } from './seed.mjs';
+import { enviarCopia } from './copia.mjs';
 
 const STORE = 'mec3-uniformes';
 const db = () => store(STORE);
@@ -388,6 +390,66 @@ async function dadosPainel() {
   };
 }
 
+/* ------------------------------------------- cópia no Google Drive */
+
+const copia = { timer: null, rodando: null, denovo: false, falhas: 0 };
+const copiaConfigurada = () => Boolean(process.env.DRIVE_BACKUP_URL && process.env.DRIVE_BACKUP_TOKEN);
+
+/** Agenda a cópia para alguns segundos depois da última mudança (junta mudanças seguidas). */
+function agendarCopia(atraso = Number(process.env.DRIVE_BACKUP_ESPERA_MS || 5000)) {
+  if (!copiaConfigurada()) return;
+  clearTimeout(copia.timer);
+  copia.timer = setTimeout(() => { fazerCopia().catch((e) => console.error('[mec3-copia]', e)); }, atraso);
+  if (copia.timer.unref) copia.timer.unref();
+}
+
+async function fazerCopia() {
+  if (!copiaConfigurada()) return;
+  if (copia.rodando) {
+    copia.denovo = true;
+    return copia.rodando;
+  }
+  copia.rodando = (async () => {
+    const dados = await dadosPainel();
+    const quando = agoraISO();
+    let ok = null;
+    let tentativa;
+    try {
+      const r = await enviarCopia(process.env.DRIVE_BACKUP_URL, process.env.DRIVE_BACKUP_TOKEN, dados);
+      ok = { quando, respostas: dados.respostas.length, alunos: dados.alunos.length, planilha: r.planilha, pasta: r.pasta };
+      tentativa = { quando, ok: true };
+      copia.falhas = 0;
+    } catch (e) {
+      tentativa = { quando, ok: false, erro: String((e && e.message) || e).slice(0, 200) };
+      copia.falhas += 1;
+      console.error('[mec3-copia]', tentativa.erro);
+    }
+    await atualizarJSON('copia-drive', { ultimaOk: null }, (s) => {
+      if (ok) s.ultimaOk = ok;
+      s.ultimaTentativa = tentativa;
+    });
+    // Falhou: tenta de novo em 1, 5 e 15 minutos (e sempre que o painel for aberto).
+    if (!tentativa.ok && copia.falhas <= 3) agendarCopia([60e3, 5 * 60e3, 15 * 60e3][copia.falhas - 1]);
+  })();
+  try {
+    return await copia.rodando;
+  } finally {
+    copia.rodando = null;
+    if (copia.denovo) {
+      copia.denovo = false;
+      agendarCopia();
+    }
+  }
+}
+
+async function statusCopia() {
+  const s = (await db().get('copia-drive', { type: 'json' })) || {};
+  return { configurada: copiaConfigurada(), ultimaOk: s.ultimaOk || null, ultimaTentativa: s.ultimaTentativa || null };
+}
+
+const copiaAtrasada = (dados, s) => !s.ultimaOk || (s.ultimaTentativa && !s.ultimaTentativa.ok)
+  || dados.respostas.some((r) => r.enviadoEm > s.ultimaOk.quando);
+
 async function rotasAdmin(req, ctx, partes, metodo, url) {
   const [recurso, id, extra] = partes;
 
@@ -407,7 +469,19 @@ async function rotasAdmin(req, ctx, partes, metodo, url) {
   if (metodo !== 'GET' && req.headers.get('x-mec3') !== '1') falha(403, 'Pedido sem a confirmação do painel.');
 
   if (recurso === 'sessao' && metodo === 'GET') return json({ ok: true });
-  if (recurso === 'dados' && metodo === 'GET') return json(await dadosPainel());
+  if (recurso === 'dados' && metodo === 'GET') {
+    const [dados, copiaDrive] = await Promise.all([dadosPainel(), statusCopia()]);
+    if (copiaDrive.configurada && copiaAtrasada(dados, copiaDrive)) agendarCopia(1000);
+    return json({ ...dados, copiaDrive });
+  }
+  if (recurso === 'copia-drive' && !id) {
+    if (metodo === 'GET') return json(await statusCopia());
+    if (metodo === 'POST') {
+      if (!copiaConfigurada()) falha(503, 'A cópia no Google Drive ainda não foi configurada.');
+      await fazerCopia();
+      return json(await statusCopia());
+    }
+  }
 
   if (recurso === 'ajustes' && metodo === 'PUT') {
     const { votacaoAberta } = await lerJSON(req);
@@ -552,8 +626,17 @@ export async function handle(req, ctx = {}) {
     if (caminho === 'catalogo' && metodo === 'GET') return json(await catalogoPublico());
     if (partes[0] === 'imagens' && partes.length === 2 && metodo === 'GET') return await imagem(partes[1]);
     if (caminho === 'participacao' && metodo === 'POST') return json(await participacao(req, ctx));
-    if (caminho === 'respostas' && metodo === 'POST') return await enviarRespostas(req, ctx);
-    if (partes[0] === 'admin') return await rotasAdmin(req, ctx, partes.slice(1), metodo, url);
+    if (caminho === 'respostas' && metodo === 'POST') {
+      const r = await enviarRespostas(req, ctx);
+      if (r.status === 201) agendarCopia();
+      return r;
+    }
+    if (partes[0] === 'admin') {
+      const r = await rotasAdmin(req, ctx, partes.slice(1), metodo, url);
+      // Toda alteração feita pelo painel também vai para a cópia no Drive.
+      if (metodo !== 'GET' && r.status < 300 && !['login', 'logout', 'imagens', 'copia-drive'].includes(partes[1])) agendarCopia();
+      return r;
+    }
     return json({ erro: 'Não encontrado.' }, 404);
   } catch (e) {
     if (e instanceof HttpError) return json({ erro: e.message }, e.status);
