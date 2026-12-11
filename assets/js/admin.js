@@ -423,6 +423,7 @@
   const fm = $('#modelo-form');
   let editando = null;
   let rascunho = null;
+  let caixaOriginal = { nome: null, simbolo: null };
   $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => dlg.close()));
 
   const CAIXA_PADRAO = { nome: { x: 0.25, y: 0.77, w: 0.5, h: 0.065, cor: '#5c1a2b' }, simbolo: { x: 0.62, y: 0.27, w: 0.17, h: 0.12, cor: '#5c1a2b' } };
@@ -456,15 +457,10 @@
       const sliders = $(`[data-box="${tipo}"]`, dlg);
       sliders.textContent = '';
       const ativa = h('input', { type: 'checkbox', checked: !!c });
-      ativa.addEventListener('change', () => { rascunho.preview[tipo] = ativa.checked ? { ...CAIXA_PADRAO[tipo] } : null; desenharPrevia(); });
+      // O lugar do nome e do símbolo é fixo (centralizado na peça): desligar e ligar de novo devolve a caixa que o modelo já tinha.
+      ativa.addEventListener('change', () => { rascunho.preview[tipo] = ativa.checked ? JSON.parse(JSON.stringify(caixaOriginal[tipo] || CAIXA_PADRAO[tipo])) : null; desenharPrevia(); });
       sliders.appendChild(h('label', { class: 'a-check' }, ativa, tipo === 'nome' ? 'Usar prévia do nome' : 'Usar prévia do símbolo'));
       if (!c) return;
-      [['x', 'Esquerda'], ['y', 'Topo'], ['w', 'Largura'], ['h', 'Altura']].forEach(([k, rotulo]) => {
-        const r = h('input', { type: 'range', min: 0, max: 1000, value: Math.round(c[k] * 1000) });
-        const v = h('span', { text: pct(c[k]) });
-        r.addEventListener('input', () => { c[k] = Number(r.value) / 1000; v.textContent = pct(c[k]); marca.style.cssText = `left:${c.x * 100}%;top:${c.y * 100}%;width:${c.w * 100}%;height:${c.h * 100}%`; });
-        sliders.appendChild(h('label', null, rotulo, r, v));
-      });
       const cor = h('input', { type: 'color', value: c.cor || '#5c1a2b' });
       cor.addEventListener('input', () => { c.cor = cor.value; });
       sliders.appendChild(h('label', null, 'Cor', cor, h('span')));
@@ -484,6 +480,7 @@
     rascunho = m ? JSON.parse(JSON.stringify({ frente: m.frente, costas: m.costas, detalhes: m.detalhes || [], preview: m.preview || {} }))
       : { frente: null, costas: null, detalhes: [], preview: { nome: null, simbolo: null } };
     rascunho.preview = { nome: rascunho.preview.nome || null, simbolo: rascunho.preview.simbolo || null };
+    caixaOriginal = JSON.parse(JSON.stringify(rascunho.preview));
     $('#modelo-titulo').textContent = m ? `Editar ${m.nome}` : 'Novo modelo';
     fm.elements.categoria.value = m ? m.categoria : 'jaqueta';
     fm.elements.codigo.value = m ? m.codigo || '' : '';
@@ -516,7 +513,12 @@
   }
   ['frente', 'costas'].forEach((lado) => {
     const input = $(`[data-slot="${lado}"] input[type="file"]`, dlg);
-    input.addEventListener('change', () => aoEscolher(input, (img) => { rascunho[lado] = img; }));
+    input.addEventListener('change', () => aoEscolher(input, (img) => {
+      rascunho[lado] = img;
+      // A foto sem o exemplo era da foto antiga: com outra foto ela não serve mais.
+      const c = rascunho.preview[lado === 'frente' ? 'simbolo' : 'nome'];
+      if (c) delete c.base;
+    }));
   });
   $('#detalhe-add').addEventListener('change', (e) => aoEscolher(e.target, (img) => { rascunho.detalhes.push({ ...img, legenda: '' }); }));
 
