@@ -10,12 +10,12 @@ export const MODELOS_INICIAIS = [
     "ativo": true,
     "ordem": 1,
     "frente": {
-      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-frente.webp",
+      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-v2-frente.webp",
       "w": 627,
       "h": 850
     },
     "costas": {
-      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-costas.webp",
+      "src": "media/uniformes/modelos/jaqueta-branca-vermelha-v2-costas.webp",
       "w": 627,
       "h": 850
     },
@@ -66,12 +66,12 @@ export const MODELOS_INICIAIS = [
     "ativo": true,
     "ordem": 2,
     "frente": {
-      "src": "media/uniformes/modelos/jaqueta-preta-vinho-frente.webp",
+      "src": "media/uniformes/modelos/jaqueta-preta-vinho-v2-frente.webp",
       "w": 627,
       "h": 850
     },
     "costas": {
-      "src": "media/uniformes/modelos/jaqueta-preta-vinho-costas.webp",
+      "src": "media/uniformes/modelos/jaqueta-preta-vinho-v2-costas.webp",
       "w": 627,
       "h": 850
     },
@@ -122,12 +122,12 @@ export const MODELOS_INICIAIS = [
     "ativo": false,
     "ordem": 3,
     "frente": {
-      "src": "media/uniformes/modelos/jaqueta-creme-vermelho-frente.webp",
+      "src": "media/uniformes/modelos/jaqueta-creme-vermelho-v2-frente.webp",
       "w": 627,
       "h": 852
     },
     "costas": {
-      "src": "media/uniformes/modelos/jaqueta-creme-vermelho-costas.webp",
+      "src": "media/uniformes/modelos/jaqueta-creme-vermelho-v2-costas.webp",
       "w": 627,
       "h": 852
     },
@@ -183,7 +183,7 @@ export const MODELOS_INICIAIS = [
       "h": 1024
     },
     "costas": {
-      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-v2-costas.webp",
+      "src": "media/uniformes/modelos/camiseta-raglan-branca-vinho-v3-costas.webp",
       "w": 768,
       "h": 1024
     },
