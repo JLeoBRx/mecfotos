@@ -326,6 +326,9 @@ function caixa(v) {
   if (Object.values(c).some((n) => n === null) || c.w < 0.02 || c.h < 0.01) return null;
   if (HEX.test(v.fundo || '')) c.fundo = v.fundo;
   if (HEX.test(v.cor || '')) c.cor = v.cor;
+  // Foto da mesma vista sem o exemplo (sem o nome ou sem o símbolo): a prévia desenha sobre ela, sem remendo.
+  const base = refImagem(v.base, 'A foto sem o exemplo', false);
+  if (base) c.base = base;
   return c;
 }
 
@@ -539,6 +542,44 @@ async function rotasAdmin(req, ctx, partes, metodo, url) {
       await limparImagens(antes, depois);
       return json({ ok: true });
     }
+  }
+
+  if (recurso === 'simbolos' && !id && metodo === 'POST') {
+    await catalogo();
+    const dados = await lerJSON(req);
+    const nome = texto(dados.nome, 30, 'O nome do símbolo', true);
+    const imagem = refImagem(dados.imagem, 'A imagem do símbolo', false);
+    const novo = await atualizarJSON('catalogo', catalogoPadrao(), (c) => {
+      if (c.simbolos.length >= 24) falha(400, 'Limite de 24 símbolos.');
+      const pedido = String(dados.id || '').trim().toLowerCase();
+      if (pedido && !/^[a-z0-9-]{2,30}$/.test(pedido)) falha(400, 'Identificador inválido.');
+      const raiz = pedido || nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'simbolo';
+      if (pedido && c.simbolos.some((x) => x.id === pedido)) falha(409, 'Já existe um símbolo com esse identificador.');
+      let sid = raiz;
+      for (let n = 2; c.simbolos.some((x) => x.id === sid); n += 1) sid = `${raiz}-${n}`;
+      const s = { id: sid, nome, imagem };
+      c.simbolos.push(s);
+      c.atualizadoEm = agoraISO();
+      return s;
+    });
+    return json(novo, 201);
+  }
+
+  if (recurso === 'simbolos' && id && metodo === 'DELETE') {
+    await catalogo();
+    // Símbolo já escolhido por algum aluno não sai: as respostas continuam apontando para ele.
+    const usos = (await todasRespostas()).filter((r) => (r.avaliacoes || []).some((a) => a.personalizacao && a.personalizacao.simboloId === id)).length;
+    if (usos) falha(409, `Este símbolo já foi escolhido por ${usos} aluno(s) e não pode ser removido. Você pode renomeá-lo ou trocar a imagem.`);
+    let antes;
+    const depois = await atualizarJSON('catalogo', catalogoPadrao(), (c) => {
+      antes = structuredClone(c);
+      if (!c.simbolos.some((x) => x.id === id)) falha(404, 'Símbolo não encontrado.');
+      c.simbolos = c.simbolos.filter((x) => x.id !== id);
+      c.atualizadoEm = agoraISO();
+      return c;
+    });
+    await limparImagens(antes, depois);
+    return json({ ok: true });
   }
 
   if (recurso === 'simbolos' && id && metodo === 'PUT') {

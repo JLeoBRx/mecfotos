@@ -275,59 +275,157 @@
       ctx.putImageData(out, x, y);
     }
 
+    const rgb = (hex) => {
+      const v = /^#([0-9a-f]{6})$/i.exec(hex || '') ? parseInt(hex.slice(1), 16) : 0x5c1a2b;
+      return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+    };
+
+    // Desfoque de caixa separável (raio r) de um mapa w×h, para o relevo.
+    function borrar(src, w, h, r) {
+      const tmp = new Float32Array(w * h);
+      const out = new Float32Array(w * h);
+      const n = 2 * r + 1;
+      for (let y = 0; y < h; y += 1) {
+        let s = 0;
+        for (let k = -r; k <= r; k += 1) s += src[y * w + Math.min(w - 1, Math.max(0, k))];
+        for (let x = 0; x < w; x += 1) {
+          tmp[y * w + x] = s / n;
+          s += src[y * w + Math.min(w - 1, x + r + 1)] - src[y * w + Math.max(0, x - r)];
+        }
+      }
+      for (let x = 0; x < w; x += 1) {
+        let s = 0;
+        for (let k = -r; k <= r; k += 1) s += tmp[Math.min(h - 1, Math.max(0, k)) * w + x];
+        for (let y = 0; y < h; y += 1) {
+          out[y * w + x] = s / n;
+          s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+        }
+      }
+      return out;
+    }
+
+    // Aplica uma máscara (canvas com transparência) na peça como estampa bordada:
+    // a cor escolhida acompanha as dobras do tecido, com luz de cima à esquerda e uma sombra curta.
+    function estampar(ctx, masc, x, y, cor, px) {
+      const w = masc.width;
+      const h = masc.height;
+      x = Math.round(x);
+      y = Math.round(y);
+      const a = masc.getContext('2d').getImageData(0, 0, w, h).data;
+      const fundo = ctx.getImageData(x, y, w, h).data;
+      const n = w * h;
+      const alfa = new Float32Array(n);
+      let soma = 0;
+      let conta = 0;
+      for (let i = 0; i < n; i += 1) {
+        alfa[i] = Math.max(0, (a[i * 4 + 3] / 255 - 0.06) / 0.94); // ignora a névoa quase transparente do PNG
+        if (fundo[i * 4 + 3]) { soma += 0.299 * fundo[i * 4] + 0.587 * fundo[i * 4 + 1] + 0.114 * fundo[i * 4 + 2]; conta += 1; }
+      }
+      const media = conta ? soma / conta : 128;
+      const escuro = media < 70;
+      const relevo = borrar(alfa, w, h, Math.max(1, Math.round(px * 1.2)));
+      const forca = escuro ? 0.5 : 0.42;
+      const [r0, g0, b0] = rgb(cor);
+      const tinta = doc.createElement('canvas');
+      tinta.width = w;
+      tinta.height = h;
+      const t = tinta.getContext('2d');
+      const out = t.createImageData(w, h);
+      for (let yy = 1; yy < h - 1; yy += 1) {
+        for (let xx = 1; xx < w - 1; xx += 1) {
+          const i = yy * w + xx;
+          if (alfa[i] <= 0) continue;
+          const l = 0.299 * fundo[i * 4] + 0.587 * fundo[i * 4 + 1] + 0.114 * fundo[i * 4 + 2];
+          let dobra = Math.min(1.15, Math.max(0.82, l / media));
+          if (escuro) dobra = Math.sqrt(dobra);
+          const luz = (relevo[i + 1] - relevo[i - 1] + relevo[i + w] - relevo[i - w]) * 0.7071 * px;
+          const f = dobra * (1 + forca * Math.max(-1, Math.min(1, luz)));
+          out.data[i * 4] = r0 * f;
+          out.data[i * 4 + 1] = g0 * f;
+          out.data[i * 4 + 2] = b0 * f;
+          out.data[i * 4 + 3] = alfa[i] * 255;
+        }
+      }
+      t.putImageData(out, 0, 0);
+      ctx.save();
+      ctx.shadowColor = escuro ? 'rgba(0, 0, 0, 0.55)' : 'rgba(0, 0, 0, 0.24)';
+      ctx.shadowOffsetX = 0.6 * px;
+      ctx.shadowOffsetY = 1 * px;
+      ctx.shadowBlur = 1.4 * px;
+      ctx.drawImage(tinta, x, y);
+      ctx.restore();
+    }
+
     async function desenhar(canvas, modelo, vista, p) {
-      const base = await carregar(vista === 'frente' ? modelo.frente.src : modelo.costas.src);
-      const W = base.naturalWidth;
-      const H = base.naturalHeight;
+      const cfg = modelo.preview || {};
+      const foto = await carregar(vista === 'frente' ? modelo.frente.src : modelo.costas.src);
+      const W = foto.naturalWidth;
+      const H = foto.naturalHeight;
       const tela = doc.createElement('canvas');
       tela.width = W;
       tela.height = H;
       const ctx = tela.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(base, 0, 0);
-      const cfg = modelo.preview || {};
+      // Se houver a mesma foto sem o exemplo, desenha sobre ela; senão, apaga a área do exemplo.
+      const usar = vista === 'frente' ? cfg.simbolo : cfg.nome;
+      let limpa = null;
+      if (usar && usar.base && usar.base.src) {
+        try { limpa = await carregar(usar.base.src); } catch (e) { limpa = null; }
+      }
+      ctx.drawImage(limpa || foto, 0, 0, W, H);
+      const px = Math.max(1, W / 640);
 
       if (vista === 'costas' && p.nome && cfg.nome) {
         const c = cfg.nome;
-        const folga = H * 0.006;
-        apagar(ctx, c.x * W - folga, c.y * H - folga, c.w * W + folga * 2, c.h * H + folga * 2);
+        if (!limpa) {
+          const folga = H * 0.006;
+          apagar(ctx, c.x * W - folga, c.y * H - folga, c.w * W + folga * 2, c.h * H + folga * 2);
+        }
         try { await doc.fonts.load('700 40px Cinzel'); } catch (e) { /* usa a fonte reserva */ }
         const texto = p.nome.toLocaleUpperCase('pt-BR');
+        const medir = doc.createElement('canvas').getContext('2d');
         let tamanho = c.h * H * 1.42;
-        ctx.font = `700 ${tamanho}px Cinzel, Georgia, serif`;
+        medir.font = `700 ${tamanho}px Cinzel, Georgia, serif`;
         const max = c.w * W * 1.12;
-        const largura = ctx.measureText(texto).width;
+        const largura = medir.measureText(texto).width;
         if (largura > max) {
           tamanho *= max / largura;
-          ctx.font = `700 ${tamanho}px Cinzel, Georgia, serif`;
+          medir.font = `700 ${tamanho}px Cinzel, Georgia, serif`;
         }
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
+        const m = medir.measureText(texto);
+        const margem = Math.ceil(4 * px);
+        const sobe = Math.ceil(m.actualBoundingBoxAscent || tamanho * 0.8);
+        const desce = Math.ceil(m.actualBoundingBoxDescent || tamanho * 0.1);
+        const masc = doc.createElement('canvas');
+        masc.width = Math.ceil(m.width + margem * 2);
+        masc.height = sobe + desce + margem * 2;
+        const o = masc.getContext('2d');
+        o.font = medir.font;
+        o.textAlign = 'center';
+        o.textBaseline = 'alphabetic';
+        o.fillStyle = '#000';
+        o.fillText(texto, masc.width / 2, margem + sobe);
         const cx = (c.x + c.w / 2) * W;
         const linha = (c.y + c.h) * H;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-        ctx.fillText(texto, cx + 1, linha + 1.5);
-        ctx.fillStyle = c.cor || '#5c1a2b';
-        ctx.fillText(texto, cx, linha);
+        estampar(ctx, masc, cx - masc.width / 2, linha - margem - sobe, c.cor || '#5c1a2b', px);
       }
 
       if (vista === 'frente' && p.simboloId && cfg.simbolo) {
         const s = estado.catalogo.simbolos.find((x) => x.id === p.simboloId);
         if (s && s.imagem) {
           const c = cfg.simbolo;
-          const folga = W * 0.012;
-          apagar(ctx, c.x * W - folga, c.y * H - folga, c.w * W + folga * 2, c.h * H + folga * 2);
+          if (!limpa) {
+            const folga = W * 0.012;
+            apagar(ctx, c.x * W - folga, c.y * H - folga, c.w * W + folga * 2, c.h * H + folga * 2);
+          }
           const sim = await carregar(s.imagem.src);
           const lado = Math.round(Math.max(c.w * W, c.h * H) * 1.08);
           const off = doc.createElement('canvas');
-          off.width = lado;
-          off.height = lado;
+          off.width = lado + 4;
+          off.height = lado + 4;
           const o = off.getContext('2d');
           const k = Math.min(lado / sim.naturalWidth, lado / sim.naturalHeight);
-          o.drawImage(sim, (lado - sim.naturalWidth * k) / 2, (lado - sim.naturalHeight * k) / 2, sim.naturalWidth * k, sim.naturalHeight * k);
-          o.globalCompositeOperation = 'source-in';
-          o.fillStyle = c.cor || '#5c1a2b';
-          o.fillRect(0, 0, lado, lado);
-          ctx.drawImage(off, (c.x + c.w / 2) * W - lado / 2, (c.y + c.h / 2) * H - lado / 2);
+          o.drawImage(sim, 2 + (lado - sim.naturalWidth * k) / 2, 2 + (lado - sim.naturalHeight * k) / 2, sim.naturalWidth * k, sim.naturalHeight * k);
+          estampar(ctx, off, (c.x + c.w / 2) * W - off.width / 2, (c.y + c.h / 2) * H - off.height / 2, c.cor || '#5c1a2b', px);
         }
       }
       canvas.width = W;
@@ -527,6 +625,10 @@
     if (!viewer.open) viewer.showModal();
     mostrarVista('frente');
     vistasDe(m).forEach((v) => Previa.carregar(v.ref.src).catch(() => {}));
+    // Quem está personalizando este modelo já recebe as fotos sem o exemplo usadas na prévia.
+    if (personalizacaoAtiva(m)) {
+      [m.preview && m.preview.simbolo, m.preview && m.preview.nome].forEach((c) => { if (c && c.base) Previa.carregar(c.base.src).catch(() => {}); });
+    }
   }
   function navegar(d) {
     if (estado.lista.length > 1) abrirModelo(V.i + d);
@@ -565,6 +667,9 @@
     };
     caixa.appendChild(opcao('', 'Nenhum', null));
     estado.catalogo.simbolos.forEach((s) => caixa.appendChild(opcao(s.id, s.nome, s.imagem && s.imagem.src)));
+    // Grade equilibrada: com 9 opções fica 3×3 em vez de sobrar uma sozinha na última linha.
+    const n = estado.catalogo.simbolos.length + 1;
+    caixa.style.setProperty('--cols', String(n % 4 !== 0 && n % 3 === 0 ? 3 : 4));
   }
 
   function preencherFormulario(m) {

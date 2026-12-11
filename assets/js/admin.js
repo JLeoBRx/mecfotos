@@ -468,6 +468,14 @@
       const cor = h('input', { type: 'color', value: c.cor || '#5c1a2b' });
       cor.addEventListener('input', () => { c.cor = cor.value; });
       sliders.appendChild(h('label', null, 'Cor', cor, h('span')));
+      // Opcional: a mesma foto sem o exemplo; a prévia desenha por cima dela em vez de apagar a área.
+      const base = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true });
+      base.addEventListener('change', () => aoEscolher(base, (img) => { c.base = img; }));
+      sliders.appendChild(h('div', { class: 'a-base' },
+        c.base ? h('img', { src: c.base.src, alt: '' }) : null,
+        h('span', { text: c.base ? `Foto ${tipo === 'nome' ? 'das costas sem o nome' : 'da frente sem o símbolo'} enviada` : `Foto ${tipo === 'nome' ? 'das costas sem o nome' : 'da frente sem o símbolo'} (opcional)` }),
+        h('label', { class: 'a-link' }, c.base ? 'Trocar' : 'Enviar', base),
+        c.base ? h('button', { class: 'a-link is-danger', type: 'button', onclick: () => { delete c.base; desenharPrevia(); } }, 'Tirar') : null));
     });
   }
 
@@ -540,10 +548,30 @@
 
   /* ------------------------------------------------------------- símbolos */
   function simbolos() {
+    const lista = S.dados.catalogo.simbolos;
+    const novoNome = h('input', { type: 'text', maxlength: 30, placeholder: 'Nome do novo símbolo', 'aria-label': 'Nome do novo símbolo' });
+    const novoArq = h('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', hidden: true });
+    const novoImg = h('div', { class: 'a-symcard__img' }, h('span', { class: 'a-sub', text: 'Imagem (PNG transparente)' }));
+    novoArq.addEventListener('change', () => {
+      const f = novoArq.files[0];
+      novoImg.textContent = '';
+      novoImg.appendChild(f ? h('img', { src: URL.createObjectURL(f), alt: '' }) : h('span', { class: 'a-sub', text: 'Imagem (PNG transparente)' }));
+    });
+    const adicionar = async (e) => {
+      const botao = e.currentTarget;
+      if (!novoNome.value.trim()) { window.alert('Dê um nome ao símbolo.'); novoNome.focus(); return; }
+      botao.disabled = true;
+      try {
+        const f = novoArq.files[0];
+        const imagem = f ? await enviarImagem(f, { transparencia: true }) : null;
+        await api('simbolos', { metodo: 'POST', corpo: { nome: novoNome.value, imagem } });
+        await carregar();
+      } catch (err) { falhou(err); botao.disabled = false; }
+    };
     return [
-      h('h2', { class: 'a-h2', text: 'Os sete símbolos' }),
-      h('p', { class: 'a-sub', text: 'Imagens que os alunos escolhem na personalização. Prefira PNG com fundo transparente: a cor é aplicada automaticamente na prévia.' }),
-      h('div', { class: 'a-symcards' }, S.dados.catalogo.simbolos.map((s) => {
+      h('h2', { class: 'a-h2', text: 'Símbolos' }),
+      h('p', { class: 'a-sub', text: `${plural(lista.length, 'símbolo', 'símbolos')} que os alunos escolhem na personalização. Prefira PNG com fundo transparente: a cor é aplicada automaticamente na prévia.` }),
+      h('div', { class: 'a-symcards' }, lista.map((s) => {
         const nome = h('input', { type: 'text', value: s.nome, maxlength: 30, 'aria-label': `Nome do símbolo ${s.nome}` });
         const arquivo = h('input', { type: 'file', accept: 'image/png,image/webp,image/jpeg', hidden: true });
         arquivo.addEventListener('change', async () => {
@@ -567,8 +595,18 @@
             s.imagem ? h('button', { class: 'a-link is-danger', type: 'button', onclick: async () => {
               if (!window.confirm(`Remover a imagem de ${s.nome}?`)) return;
               try { await api(`simbolos/${encodeURIComponent(s.id)}`, { metodo: 'PUT', corpo: { imagem: null } }); await carregar(); } catch (e) { falhou(e); }
-            } }, 'Remover imagem') : null));
-      })),
+            } }, 'Remover imagem') : null,
+            h('button', { class: 'a-link is-danger', type: 'button', onclick: async () => {
+              if (!window.confirm(`Remover o símbolo ${s.nome} da lista? Só é possível se nenhum aluno o escolheu.`)) return;
+              try { await api(`simbolos/${encodeURIComponent(s.id)}`, { metodo: 'DELETE' }); await carregar(); } catch (e) { falhou(e); }
+            } }, 'Remover símbolo')));
+      }),
+      h('div', { class: 'a-symcard a-symcard--novo' },
+        novoImg,
+        novoNome,
+        h('div', { class: 'a-actions' },
+          h('label', { class: 'a-link' }, 'Escolher imagem', novoArq),
+          h('button', { class: 'a-link', type: 'button', onclick: adicionar }, '+ Adicionar símbolo')))),
     ];
   }
 

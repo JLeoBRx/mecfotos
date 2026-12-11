@@ -67,12 +67,13 @@ test('saúde: API responde e informa o banco em uso', async () => {
   assert.equal(r.data.banco, backend());
 });
 
-test('catálogo público traz os modelos e os sete símbolos iniciais', async () => {
+test('catálogo público traz os modelos e os oito símbolos iniciais', async () => {
   const r = await call('GET', '/api/catalogo');
   assert.equal(r.status, 200);
   assert.equal(r.data.modelos.length, 3);
   assert.ok(!r.data.modelos.some((m) => m.id === 'jaqueta-creme-vermelho'), 'modelo oculto não aparece');
-  assert.equal(r.data.simbolos.length, 7);
+  assert.equal(r.data.simbolos.length, 8);
+  assert.equal(r.data.simbolos.at(-1).id, 'caos');
   assert.equal(r.data.votacaoAberta, true);
 });
 
@@ -186,6 +187,35 @@ test('modelos: cria, edita, remove e apaga imagens que ficaram sem uso', async (
 test('símbolos: renomeia', async () => {
   const r = await call('PUT', '/api/admin/simbolos/gula', { body: { nome: 'Gula (javali)' }, headers: adm });
   assert.equal(r.data.nome, 'Gula (javali)');
+});
+
+test('símbolos: adiciona e remove; símbolo já escolhido não sai', async () => {
+  const novo = await call('POST', '/api/admin/simbolos', { body: { nome: 'Estrela Ação', imagem: { src: 'media/uniformes/simbolos/caos.png', w: 480, h: 480 } }, headers: adm });
+  assert.equal(novo.status, 201);
+  assert.equal(novo.data.id, 'estrela-acao');
+  assert.ok((await call('GET', '/api/catalogo')).data.simbolos.some((s) => s.id === 'estrela-acao'));
+  assert.equal((await call('POST', '/api/admin/simbolos', { body: { nome: 'Outro', id: 'caos' }, headers: adm })).status, 409);
+  assert.equal((await call('POST', '/api/admin/simbolos', { body: { nome: '' }, headers: adm })).status, 400);
+  assert.equal((await call('POST', '/api/admin/simbolos', { body: { nome: 'X', imagem: { src: 'https://fora.example/x.png' } }, headers: adm })).status, 400);
+  assert.equal((await call('DELETE', '/api/admin/simbolos/estrela-acao', { headers: adm })).status, 200);
+  assert.ok(!(await call('GET', '/api/catalogo')).data.simbolos.some((s) => s.id === 'estrela-acao'));
+  const usado = await call('DELETE', '/api/admin/simbolos/ira', { headers: adm });
+  assert.equal(usado.status, 409, 'ira foi escolhido por um aluno');
+  assert.ok((await call('GET', '/api/catalogo')).data.simbolos.some((s) => s.id === 'ira'));
+  assert.equal((await call('DELETE', '/api/admin/simbolos/nao-existe', { headers: adm })).status, 404);
+});
+
+test('prévia: guarda a foto sem o exemplo e recusa endereço de fora', async () => {
+  const id = 'jaqueta-preta-vinho';
+  const base = { src: 'media/uniformes/modelos/jaqueta-preta-vinho-frente.webp', w: 627, h: 850 };
+  const atual = (await call('GET', '/api/admin/dados', { headers: adm })).data.catalogo.modelos.find((m) => m.id === id);
+  const preview = { ...atual.preview, simbolo: { ...atual.preview.simbolo, base } };
+  const r = await call('PUT', `/api/admin/modelos/${id}`, { body: { preview }, headers: adm });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.preview.simbolo.base, base);
+  assert.equal((await call('GET', '/api/catalogo')).data.modelos.find((m) => m.id === id).preview.simbolo.base.src, base.src);
+  const ruim = { ...preview, simbolo: { ...preview.simbolo, base: { src: 'https://fora.example/x.webp' } } };
+  assert.equal((await call('PUT', `/api/admin/modelos/${id}`, { body: { preview: ruim }, headers: adm })).status, 400);
 });
 
 test('votação encerrada bloqueia novos envios', async () => {

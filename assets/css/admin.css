@@ -141,7 +141,10 @@
 .a-symcard { display: grid; gap: 10px; padding: 16px; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); }
 .a-symcard .a-symcard__img { display: grid; place-items: center; height: 110px; border-radius: 12px; background: rgba(242, 232, 214, 0.04); }
 .a-symcard .a-symcard__img i { width: 84px; height: 84px; background: var(--cream); -webkit-mask: var(--sym) center / contain no-repeat; mask: var(--sym) center / contain no-repeat; }
-.a-symcard input[type='text'] { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink); color: var(--cream); font: 600 0.95rem/1 var(--display); }
+.a-symcard > * { min-width: 0; }
+.a-symcard .a-symcard__img img { max-width: 84px; max-height: 84px; }
+.a-symcard--novo { box-shadow: none; border: 1px dashed var(--line); }
+.a-symcard input[type='text'] { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--ink); color: var(--cream); font: 600 0.95rem/1 var(--display); }
 
 .a-roster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 22px; }
 .a-roster textarea { min-height: 120px; }
@@ -169,6 +172,9 @@
 .a-sliders { display: grid; gap: 6px; margin-top: 8px; font: 400 0.75rem/1 var(--sans); color: var(--mute); }
 .a-sliders label { display: grid; grid-template-columns: 70px 1fr 42px; gap: 8px; align-items: center; }
 .a-sliders input[type='range'] { accent-color: var(--gold); }
+.a-base { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.a-sliders .a-base label { display: inline-flex; }
+.a-base img { width: 34px; height: 44px; object-fit: cover; border-radius: 6px; }
 .a-sliders input[type='color'] { width: 42px; height: 26px; padding: 0; border: 0; background: none; }
 
 @media (max-width: 720px) {

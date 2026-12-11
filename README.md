@@ -128,6 +128,8 @@ No plano gratuito a API "dorme" após 15 minutos sem uso; o primeiro acesso depo
 3. Antes de enviar há uma revisão. Cada código envia uma vez só; o rascunho fica salvo no aparelho até o envio.
 4. As respostas só podem ser lidas no painel, com sessão válida. Os alunos nunca veem respostas de outros.
 
+**Prévia da personalização.** O nome escolhido aparece bordado nas costas e o símbolo no peito, seguindo as dobras do tecido. No painel (Uniformes → Editar → *Posição do nome e do símbolo na prévia*) dá para enviar a mesma foto **sem o exemplo** (costas sem o nome, frente sem o símbolo); com ela a prévia desenha por cima e não fica remendo. Na aba **Símbolos** a comissão adiciona, renomeia, troca a imagem ou remove símbolos (um símbolo que algum aluno já escolheu não pode ser removido).
+
 Proteções: senha comparada em tempo constante, sessão assinada em cookie `HttpOnly`/`SameSite=Strict`, verificação de origem nas alterações, limite de tentativas por IP e validação de tudo no servidor (nomes, textos, imagens).
 
 ## Experiência
@@ -161,7 +163,7 @@ index.html · uniformes.html · admin.html     páginas
 assets/css/  assets/js/                      estilos e scripts (main, uniformes, admin, xlsx)
 assets/fonts/                                Cormorant Garamond, Inter e Cinzel (SIL OFL, incluída)
 media/                                       mídias, manifest.js e _gerado/ (gerados), categorias.json
-media/uniformes/                             fotos iniciais dos modelos e os 7 símbolos
+media/uniformes/                             fotos dos modelos (e as versões sem o exemplo, para a prévia) e os símbolos
 server/app.mjs                               API (rotas, validação, autenticação)
 server/storage.mjs                           PostgreSQL (ou Netlify Blobs local, nos testes)
 server/index.mjs · server/http.mjs           servidor Node (Render) e adaptador HTTP

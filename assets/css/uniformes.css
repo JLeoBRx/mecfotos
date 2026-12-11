@@ -230,7 +230,7 @@ canvas.u-zoom__img { display: block; }
 .u-custom { display: grid; gap: 16px; padding: 18px; border-radius: 14px; background: rgba(92, 26, 43, 0.28); box-shadow: 0 0 0 1px rgba(201, 168, 106, 0.28); }
 .u-custom__title { margin: 0; font: 700 1rem/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-soft); }
 .u-custom__title span { margin-left: 6px; font: 400 0.75rem/1 var(--sans); letter-spacing: 0.04em; text-transform: none; color: var(--faint); }
-.u-symbols__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.u-symbols__grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 8px; }
 .u-sym { position: relative; cursor: pointer; }
 .u-sym input { position: absolute; opacity: 0; pointer-events: none; }
 .u-sym span {
