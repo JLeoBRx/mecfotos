@@ -1,6 +1,6 @@
 /* Gerado automaticamente por tools/build.mjs — não edite à mão. Rode "npm run build" após mudar as mídias. */
 window.MEC_MEDIA = {
-  "generated": "2026-12-10T15:26:43.216Z",
+  "generated": "2026-12-11T13:14:45.432Z",
   "photos": [
     {"src":"media/fotos/foto0.jpg","w":1280,"h":853,"cat":["oficina"],"color":"#412614","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto0.webp"},
     {"src":"media/fotos/foto1.jpg","w":1280,"h":853,"cat":["oficina"],"color":"#684228","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto1.webp"},
@@ -58,7 +58,6 @@ window.MEC_MEDIA = {
     {"src":"media/fotos/foto53.jpg","w":1280,"h":854,"cat":["espontaneos"],"color":"#685f4c","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto53.webp"},
     {"src":"media/fotos/foto54.jpg","w":1280,"h":853,"cat":["amigos"],"color":"#726033","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto54.webp"},
     {"src":"media/fotos/foto55.jpg","w":720,"h":1280,"cat":["espontaneos"],"color":"#797571","v":[640,720],"g":"media/_gerado/fotos/{w}/foto55.webp"},
-    {"src":"media/fotos/foto56.jpg","w":1280,"h":960,"cat":["amigos"],"color":"#5b5655","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto56.webp"},
     {"src":"media/fotos/foto57.jpg","w":1280,"h":853,"cat":["oficina"],"color":"#735548","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto57.webp"},
     {"src":"media/fotos/foto58.jpg","w":1280,"h":960,"cat":["sala","amigos"],"color":"#7a7772","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto58.webp"},
     {"src":"media/fotos/foto59.jpg","w":1280,"h":853,"cat":["esportes"],"color":"#666566","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto59.webp"},
@@ -172,7 +171,6 @@ window.MEC_MEDIA = {
     {"src":"media/fotos/foto168.jpg","w":1280,"h":960,"cat":["amigos"],"color":"#5c5753","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto168.webp"},
     {"src":"media/fotos/foto169.jpg","w":720,"h":1280,"cat":["campus"],"color":"#5a503c","v":[640,720],"g":"media/_gerado/fotos/{w}/foto169.webp"},
     {"src":"media/fotos/foto170.jpg","w":1280,"h":853,"cat":["amigos"],"color":"#9b807f","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto170.webp"},
-    {"src":"media/fotos/foto171.jpg","w":1280,"h":960,"cat":["amigos","campus"],"color":"#6a6851","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto171.webp"},
     {"src":"media/fotos/foto172.jpg","w":1280,"h":960,"cat":["amigos"],"color":"#888179","v":[640,1280],"g":"media/_gerado/fotos/{w}/foto172.webp"},
     {"src":"media/fotos/foto173.jpg","w":720,"h":1280,"cat":["oficina"],"color":"#747272","v":[640,720],"g":"media/_gerado/fotos/{w}/foto173.webp"},
     {"src":"media/fotos/foto174.jpg","w":576,"h":1280,"cat":["espontaneos"],"color":"#5a3c1a","v":[576],"g":"media/_gerado/fotos/{w}/foto174.webp"},

@@ -49,6 +49,8 @@ O site só mostra o que estiver no manifesto. Por isso, **rode `npm run build` s
 
 Arquivos gerados para mídias que não existem mais são removidos automaticamente.
 
+Para **tirar uma foto do site sem apagá-la**, mova o arquivo para `fotos-fora-do-site/` (essa pasta não é publicada), apague a linha dela em `media/categorias.json` e rode `npm run build`. O `LEIA-ME.md` dessa pasta lista as fotos retiradas e como devolvê-las.
+
 ### Escolher as fotos de destaque (opcional)
 
 Sem configuração, o site escolhe sozinho. A capa é a primeira foto horizontal; se alguma tiver "capa" ou "turma" no nome, ela tem preferência. Para escolher manualmente, crie `media/config.json`:
@@ -135,7 +137,7 @@ Proteções: senha comparada em tempo constante, sessão assinada em cookie `Htt
 3. **Capítulos I–IV:** frases que aparecem palavra por palavra entre as seções.
 4. **Memórias:** até 5 fotos com bastante espaço vazio.
 5. **Fotografias:** galeria editorial em lotes ("Ver mais fotografias"), com álbuns por tema, busca (por tema, número `12` ou arquivo `foto12`), filtro horizontal/vertical, estados de carregamento e de "nada encontrado".
-6. **Lightbox:** tela cheia com contador (`12 / 233`), legenda, download, ← → e ESC no teclado, arrastar para os lados no celular, arrastar para baixo para fechar, e o botão "voltar" do celular fecha o visualizador.
+6. **Lightbox:** tela cheia com contador (`12 / 231`), legenda, download, ← → e ESC no teclado, arrastar para os lados no celular, arrastar para baixo para fechar, e o botão "voltar" do celular fecha o visualizador.
 7. **Momentos em movimento:** vídeos em uma faixa horizontal (deslizar ou arrastar). Cada vídeo só carrega quando é aberto, e a música pausa enquanto ele toca.
 8. **Em números:** contagem animada a partir dos arquivos reais.
 9. **Final:** "O ano acabou." → "Mas a história continua." → título → "Para nunca esquecer." → **Reviver a experiência ↻**, que volta ao início.
@@ -169,4 +171,5 @@ tools/build.mjs · tools/dist.mjs             manifesto/otimização e pacote de
 tools/dev-server.mjs                         servidor local
 render.yaml · netlify.toml                   publicação (uniformes no Render, galeria no Netlify)
 legado/netlify-original/                     cópia do site original
+fotos-fora-do-site/                          fotos retiradas da galeria (guardadas, não publicadas)
 ```
